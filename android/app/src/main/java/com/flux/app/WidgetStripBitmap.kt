@@ -7,20 +7,38 @@ import android.graphics.RectF
 import com.flux.app.domain.ScheduleLogic
 import com.flux.app.domain.ScheduleSnapshot
 import com.flux.app.domain.SlotStatus
+import kotlin.math.ceil
 
 /**
- * Segmented 24h schedule strip matching the widget design:
- * capsule segments with transparent background gaps (card color shows through),
- * slim 5dp-equivalent bar centered inside an 8dp band, and a crisp now-marker
- * extending slightly above and below the bar. Never clipped against card corners
- * because the strip sits inside margins above the bottom edge.
+ * Segmented 24h schedule strip matching the reference widget design 1:1:
+ * pastel capsule segments on a transparent canvas (sky card color shows through gaps),
+ * steady rhythm of capsules up to ~170 min each, and a thin dark now-marker protruding
+ * above and below the bar. Inset inside margins so nothing touches card corners.
  */
 object WidgetStripBitmap {
     private const val W = 1216
     private const val H = 32
     private const val SEG_TOP = 6f
     private const val SEG_BOTTOM = 26f
-    private const val GAP_PX = 20f
+    private const val GAP_PX = 18f
+    private const val MAX_SEG_MIN = 170
+
+    private data class Piece(val startMin: Float, val endMin: Float, val status: SlotStatus)
+
+    private fun buildPieces(schedule: ScheduleSnapshot): List<Piece> {
+        val out = mutableListOf<Piece>()
+        for (slot in ScheduleLogic.merged(schedule.today)) {
+            val dur = slot.endMin - slot.startMin
+            if (dur <= 0) continue
+            val parts = maxOf(1, ceil(dur / MAX_SEG_MIN.toDouble()).toInt())
+            for (i in 0 until parts) {
+                val s = slot.startMin + dur * i / parts
+                val e = if (i == parts - 1) slot.endMin else slot.startMin + dur * (i + 1) / parts
+                out.add(Piece(s.toFloat(), e.toFloat(), slot.status))
+            }
+        }
+        return out
+    }
 
     fun create(
         schedule: ScheduleSnapshot?,
@@ -34,27 +52,27 @@ object WidgetStripBitmap {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         val radius = (SEG_BOTTOM - SEG_TOP) / 2f
 
-        val offColor = android.graphics.Color.parseColor("#E2C285")
-        val maybeColor = android.graphics.Color.parseColor("#C9AE6E")
-        val onColor = android.graphics.Color.parseColor("#7BB8D4")
+        val offColor = android.graphics.Color.parseColor("#DDBE8B")
+        val maybeColor = android.graphics.Color.parseColor("#CFB27B")
+        val onColor = android.graphics.Color.parseColor("#80B4D1")
 
         if (emergency) {
             paint.color = offColor
-            paint.alpha = if (dimmed) 120 else 245
+            paint.alpha = if (dimmed) 120 else 255
             canvas.drawRoundRect(RectF(0f, SEG_TOP, W.toFloat(), SEG_BOTTOM), radius, radius, paint)
         } else if (schedule != null && schedule.today.isNotEmpty()) {
-            val slots = ScheduleLogic.merged(schedule.today)
+            val pieces = buildPieces(schedule)
             val pxPerMin = W / 1440f
-            for ((idx, slot) in slots.withIndex()) {
-                paint.color = when (slot.status) {
+            for ((idx, piece) in pieces.withIndex()) {
+                paint.color = when (piece.status) {
                     SlotStatus.ON -> onColor
                     SlotStatus.OFF -> offColor
                     SlotStatus.MAYBE -> maybeColor
                 }
                 paint.alpha = if (dimmed) 110 else 255
-                val left = (slot.startMin * pxPerMin).coerceIn(0f, W.toFloat())
-                val right = (slot.endMin.coerceAtMost(1440) * pxPerMin).coerceIn(0f, W.toFloat())
-                val drawRight = if (idx == slots.lastIndex) W.toFloat() else (right - GAP_PX).coerceAtLeast(left + 8f)
+                val left = (piece.startMin * pxPerMin).coerceIn(0f, W.toFloat())
+                val rawRight = (piece.endMin * pxPerMin).coerceIn(0f, W.toFloat())
+                val drawRight = if (idx == pieces.lastIndex) W.toFloat() else (rawRight - GAP_PX).coerceAtLeast(left + 8f)
                 if (drawRight - left > 3f) {
                     canvas.drawRoundRect(RectF(left, SEG_TOP, drawRight, SEG_BOTTOM), radius, radius, paint)
                 }
@@ -66,10 +84,10 @@ object WidgetStripBitmap {
         }
 
         if (!dimmed) {
-            paint.color = android.graphics.Color.parseColor("#141A22")
+            paint.color = android.graphics.Color.parseColor("#1B2633")
             paint.alpha = 255
             val x = (nowMinute.coerceIn(0, 1440) * (W / 1440f)).coerceIn(5f, W - 5f)
-            canvas.drawRoundRect(RectF(x - 3.5f, 1f, x + 3.5f, H - 1f), 3f, 3f, paint)
+            canvas.drawRoundRect(RectF(x - 3.5f, 0.5f, x + 3.5f, H - 0.5f), 3f, 3f, paint)
         }
 
         return bitmap

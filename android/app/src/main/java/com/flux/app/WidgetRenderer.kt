@@ -98,7 +98,7 @@ object WidgetRenderer {
                 endLine = ""
             }
             hasSnapshot && gridOnline == false -> {
-                dotColor = Color.parseColor("#E2C285")
+                dotColor = Color.parseColor("#E5A83B")
                 statusLine = outage.lastOutageEpochMs?.let { "Немає з ${hm(it)}" } ?: "Немає світла"
                 endLine = nextOn?.let { "Увімк. ${ScheduleLogic.formatNextOn(it)}" } ?: ""
             }

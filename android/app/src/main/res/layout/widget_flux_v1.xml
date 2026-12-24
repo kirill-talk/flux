@@ -4,7 +4,7 @@
     android:id="@+id/widget_flux_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_flux_bg_dark">
+    android:background="@drawable/widget_flux_bg_sky">
 
     <LinearLayout
         android:id="@+id/widget_flux_content"
@@ -31,14 +31,14 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:text="63%"
-                android:textColor="#F1F5F9"
+                android:textColor="#1B2633"
                 android:textSize="24sp"
                 android:textStyle="bold" />
 
             <ProgressBar
                 android:id="@+id/widget_flux_progress"
                 style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="44dp"
+                android:layout_width="40dp"
                 android:layout_height="4dp"
                 android:layout_marginTop="6dp"
                 android:indeterminate="false"
@@ -53,7 +53,7 @@
             android:layout_height="40dp"
             android:layout_marginStart="13dp"
             android:layout_marginEnd="13dp"
-            android:background="#40FFFFFF"
+            android:background="#38233344"
             android:text="" />
 
         <LinearLayout
@@ -77,8 +77,8 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="~9г 11хв"
-                    android:textColor="#F1F5F9"
-                    android:textSize="16sp"
+                    android:textColor="#1B2633"
+                    android:textSize="15.5sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -88,7 +88,7 @@
                     android:layout_marginStart="6dp"
                     android:includeFontPadding="false"
                     android:text="16:02"
-                    android:textColor="#BAC4D0"
+                    android:textColor="#2E3D4D"
                     android:textSize="11.5sp" />
 
                 <TextView
@@ -98,7 +98,7 @@
                     android:includeFontPadding="false"
                     android:paddingStart="5dp"
                     android:text="↻"
-                    android:textColor="#BAC4D0"
+                    android:textColor="#2E3D4D"
                     android:textSize="13sp" />
             </LinearLayout>
 
@@ -129,8 +129,8 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="Немає з 10:10"
-                    android:textColor="#F1F5F9"
-                    android:textSize="12sp" />
+                    android:textColor="#1B2633"
+                    android:textSize="11.5sp" />
 
                 <TextView
                     android:id="@+id/widget_flux_end"
@@ -141,8 +141,8 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="Увімк. ~16:30"
-                    android:textColor="#F1F5F9"
-                    android:textSize="12sp"
+                    android:textColor="#1B2633"
+                    android:textSize="11.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
@@ -153,8 +153,8 @@
         android:layout_width="match_parent"
         android:layout_height="8dp"
         android:layout_gravity="bottom"
-        android:layout_marginStart="8dp"
-        android:layout_marginEnd="8dp"
+        android:layout_marginStart="3dp"
+        android:layout_marginEnd="3dp"
         android:layout_marginBottom="9dp"
         android:contentDescription="@null"
         android:scaleType="fitXY"
