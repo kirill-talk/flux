@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { Info } from 'lucide-react';
 import PeriodControls from '../../shared/ui/PeriodControls.jsx';
 import RingGauge from '../../shared/ui/RingGauge.jsx';
 import LockedFeature from '../../shared/ui/LockedFeature.jsx';
@@ -14,7 +15,7 @@ export default function DiagnosticsPage() {
   const [date, setDate] = useState(todayLocalStr);
   const [mode, setMode] = useState('1d');
   const [custom, setCustom] = useState(() => ({ start: todayLocalStr(), end: todayLocalStr() }));
-  const [batOpen, setBatOpen] = useState(true);
+  const [batOpen, setBatOpen] = useState(false);
 
   const range = useMemo(() => getPeriodRange(mode, date, custom), [mode, date, custom]);
   const q = useSeriesQuery('grid', range, isAuthenticated);
@@ -33,17 +34,17 @@ export default function DiagnosticsPage() {
   const vBat = live?.vBat ?? 0;
   const soc = live?.soc ?? b?.soc ?? 0;
   const iBat = live?.iBat ?? 0;
-  const tBat = live?.tBat ?? 28;
-  const batTempState = tBat < 35 ? 'Optimal' : tBat < 45 ? 'Warm' : 'Hot';
+  const tBat = live?.tBat;
+  const batTempState = tBat === undefined ? '' : (tBat < 35 ? 'Optimal' : tBat < 45 ? 'Warm' : 'Hot');
 
   const gridV = onGrid ? (live?.vGrid || s.avgVoltage || 0) : 0;
   const gridFreq = onGrid ? (live?.fGrid || s.freqAvg || 0) : 0;
-  const gridStateLabel = !onGrid ? 'Off-grid' : (s.minV && s.minV < 210 ? 'Sag detected' : 'Nominal');
+  const gridStateLabel = !live ? '—' : (!onGrid ? 'Off-grid' : (s.minV && s.minV < 210 ? 'Sag detected' : 'Nominal'));
   const gridStateColor = !onGrid ? 'text-on-variant' : (s.minV && s.minV < 210 ? 'text-champagne' : 'text-sage');
 
-  const tInner = live?.tinner ?? 29.3;
+  const tInner = live?.tinner ?? 0;
   const r1 = live?.tradiator1 ?? tInner;
-  const r2 = live?.tradiator2 ?? 34.8;
+  const r2 = live?.tradiator2 ?? tInner;
   const thermalState = tInner > 65 ? 'Overheat' : tInner > 50 ? 'Elevated' : 'Safe Range';
   const thermalColor = tInner > 65 ? '#E58E82' : tInner > 50 ? '#E2C285' : '#E2C285';
 
@@ -61,30 +62,44 @@ export default function DiagnosticsPage() {
 
       {/* Three ring gauges */}
       <div className="grid grid-cols-3 gap-2 lg:gap-8 items-center justify-items-center pt-2">
-        <div onClick={() => setBatOpen((v) => !v)} className="cursor-pointer flex flex-col items-center">
-          <RingGauge size={ringSize} innerPct={soc} innerColor="#8CCDB9" innerRadius={122} innerStroke={9}>
-            <GaugeInner label={t('diag.battery')} shortValue={`${fmtFixed(vBat, 1)} V`} sub1={`SOC ${soc}%`} sub2={`${fmtFixed(tBat, 1)}°C`} compact />
+        <div onClick={() => setBatOpen((v) => !v)} title="Toggle Dyness battery modules" className="cursor-pointer flex flex-col items-center">
+          <RingGauge size={ringSize} innerPct={live ? soc : null} innerColor="#8CCDB9" innerRadius={122} innerStroke={9}>
+            <GaugeInner
+              label={t('diag.battery')}
+              shortValue={live ? `${fmtFixed(vBat, 1)} V` : '—'}
+              sub1={live ? `SOC ${Math.round(soc)}%` : null}
+              sub2={live && tBat !== undefined ? `${fmtFixed(tBat, 1)}°C · ${batTempState}` : null}
+            />
           </RingGauge>
-          <div className="hidden lg:block text-[11px] font-mono text-on-variant mt-2 tabular">SOC {Math.round(soc)}% · {iBat} A</div>
+          <div className="hidden lg:block text-[11px] font-mono text-on-variant mt-2 tabular">{live ? `SOC ${Math.round(soc)}% · ${iBat} A` : '—'}</div>
           {q.data?.batteryHealth?.modules?.length > 1 && (
-            <div className="hidden lg:block text-[10.5px] font-mono text-on-variant mt-2 tabular">
-              {q.data.batteryHealth.modules.map((m) => `${m.id}: ${m.cycles}`).join('  ·  ')}
+            <div className="hidden lg:flex items-center gap-1.5 text-[10.5px] font-mono text-on-variant hover:text-champagne mt-2 tabular transition">
+              <span>{q.data.batteryHealth.modules.map((m) => `${m.id}: ${m.cycles}`).join('  ·  ')}</span>
+              <Info size={11} className="shrink-0 text-champagne/80" />
             </div>
           )}
         </div>
 
         <div className="flex flex-col items-center">
-          <RingGauge size={ringSize} innerPct={gridV > 0 ? Math.min(95, (gridV / 230) * 80) : 0} innerColor="#7BB8D4" innerRadius={122} innerStroke={9}>
-            <GaugeInner label={t('diag.grid')} shortValue={gridV > 0 ? `${fmtFixed(gridV, 1)} V` : 'OFF'} sub1={`${fmtFixed(gridFreq, 1)} Hz`} compact />
+          <RingGauge size={ringSize} innerPct={live && gridV > 0 ? Math.min(95, (gridV / 230) * 80) : null} innerColor="#7BB8D4" innerRadius={122} innerStroke={9}>
+            <GaugeInner
+              label={t('diag.grid')}
+              shortValue={!live ? '—' : (gridV > 0 ? `${fmtFixed(gridV, 1)} V` : 'OFF')}
+              sub1={live ? `${fmtFixed(gridFreq, 1)} Hz` : null}
+            />
           </RingGauge>
           <div className={`text-[10.5px] font-mono mt-2 ${gridStateColor}`}>{gridStateLabel}</div>
         </div>
 
         <div className="flex flex-col items-center">
-          <RingGauge size={ringSize} innerPct={Math.min(100, (tInner / 70) * 100)} innerColor={thermalColor} innerRadius={122} innerStroke={9}>
-            <GaugeInner label={t('diag.thermal')} shortValue={`${fmtFixed(tInner, 1)}°C`} sub1={`R2 ${fmtFixed(r2, 1)}°`} compact />
+          <RingGauge size={ringSize} innerPct={live ? Math.min(100, (tInner / 70) * 100) : null} innerColor={thermalColor} innerRadius={122} innerStroke={9}>
+            <GaugeInner
+              label={t('diag.thermal')}
+              shortValue={live ? `${fmtFixed(tInner, 1)}°C` : '—'}
+              sub2={live ? `R1 ${fmtFixed(r1, 1)}° · R2 ${fmtFixed(r2, 1)}°` : null}
+            />
           </RingGauge>
-          <div className="text-[10.5px] font-mono text-on-variant mt-2">{thermalState}</div>
+          <div className="text-[10.5px] font-mono text-on-variant mt-2">{live ? thermalState : '—'}</div>
         </div>
       </div>
 
@@ -95,7 +110,7 @@ export default function DiagnosticsPage() {
             <BatteryModulesCard health={q.data?.batteryHealth} onClose={() => setBatOpen(false)} />
           </div>
         )}
-        <GridVoltageChart series={q.data?.series || []} stats={s} />
+        <GridVoltageChart series={q.data?.series || []} stats={s} loading={q.isLoading} />
       </div>
 
       {/* Mobile inline battery card */}
@@ -126,11 +141,13 @@ export default function DiagnosticsPage() {
   );
 }
 
-function GaugeInner({ label, shortValue }) {
+function GaugeInner({ label, shortValue, sub1, sub2 }) {
   return (
     <>
-      <span className="text-[7.5px] lg:text-[9px] tracking-wider uppercase text-on-variant font-semibold leading-tight px-1">{label}</span>
-      <span className="text-[17px] lg:text-[23px] text-on-surface font-normal tabular mt-0.5 leading-tight">{shortValue}</span>
+      <span className="text-[7px] lg:text-[8.5px] tracking-wider uppercase text-on-variant font-semibold leading-tight px-1">{label}</span>
+      <span className="text-[16px] lg:text-[22px] text-on-surface font-normal tabular mt-0.5 leading-tight">{shortValue}</span>
+      {sub1 && <span className="text-[8px] lg:text-[10.5px] font-mono text-on-variant mt-1 tabular leading-tight px-1">{sub1}</span>}
+      {sub2 && <span className="text-[7.5px] lg:text-[10px] font-mono text-on-variant mt-0.5 tabular leading-tight px-1 whitespace-nowrap">{sub2}</span>}
     </>
   );
 }

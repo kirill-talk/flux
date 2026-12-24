@@ -64,6 +64,10 @@ body {
   background: linear-gradient(90deg, transparent, #F3E7C9 50%, transparent);
   box-shadow: 0 0 12px rgba(243, 231, 201, 0.65);
 }
+.edge-lit:disabled::after {
+  opacity: 0;
+  box-shadow: none;
+}
 
 @keyframes spinSlow { to { transform: rotate(360deg); } }
 .spin-once { animation: spinSlow 0.7s linear infinite; }

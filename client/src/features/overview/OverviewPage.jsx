@@ -18,10 +18,14 @@ function GridWing({ m, mobile = false }) {
         <span className={`w-1.5 h-1.5 rounded-full ${online ? 'bg-ice' : 'bg-muted'}`} />
         {label}
       </div>
-      <div className={`${mobile ? 'text-[28px]' : 'text-[44px]'} font-display font-normal tracking-tight text-on-surface tabular leading-none ${mobile ? 'mt-1.5' : 'my-2'}`}>
-        {fmtInt(watts)} W
-      </div>
-      <div className="text-xs lg:text-[13px] font-mono text-on-variant tabular">{fmtFixed(online ? d?.gridVoltageV : 0, 1)} V</div>
+      {d ? (
+        <div className={`${mobile ? 'text-[28px]' : 'text-[44px]'} font-display font-normal tracking-tight text-on-surface tabular leading-none ${mobile ? 'mt-1.5' : 'my-2'}`}>
+          {fmtInt(watts)} W
+        </div>
+      ) : (
+        <div className={`w-24 h-9 rounded bg-white/10 animate-pulse ${mobile ? 'mt-2 mb-1' : 'my-3'}`} />
+      )}
+      <div className="text-xs lg:text-[13px] font-mono text-on-variant tabular">{d ? `${fmtFixed(online ? d?.gridVoltageV : 0, 1)} V` : '— V'}</div>
     </div>
   );
 }
@@ -33,11 +37,15 @@ function HomeWing({ d, t, mobile = false }) {
         {t('hero.homeLoad')}
         <span className="w-1.5 h-1.5 rounded-full bg-champagne" />
       </div>
-      <div className={`${mobile ? 'text-[28px]' : 'text-[44px]'} font-display font-normal tracking-tight text-on-surface tabular leading-none ${mobile ? 'mt-1.5' : 'my-2'}`}>
-        {fmtInt(d?.homeW || 0)} W
-      </div>
+      {d ? (
+        <div className={`${mobile ? 'text-[28px]' : 'text-[44px]'} font-display font-normal tracking-tight text-on-surface tabular leading-none ${mobile ? 'mt-1.5' : 'my-2'}`}>
+          {fmtInt(d?.homeW || 0)} W
+        </div>
+      ) : (
+        <div className={`w-24 h-9 rounded bg-white/10 animate-pulse ${mobile ? 'mt-2 mb-1' : 'my-3'}`} />
+      )}
       <div className="text-xs lg:text-[13px] font-mono text-on-variant tabular">
-        {t('hero.daily')}: {d?.dailyKwh !== null && d?.dailyKwh !== undefined ? `${d.dailyKwh.toFixed(2)}` : '0.00'} kWh
+        {t('hero.daily')}: {d?.dailyKwh !== null && d?.dailyKwh !== undefined ? `${d.dailyKwh.toFixed(2)}` : '—'} kWh
       </div>
     </div>
   );

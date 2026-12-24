@@ -14,6 +14,8 @@ import { createLiveAggregator } from './liveAggregator.js';
 import { createHistoryService } from './historyService.js';
 import { createHomeRelayClient } from './homeRelayClient.js';
 import { createHomeSampleSync } from './homeSampleSync.js';
+import { analyzePowerSourceHistory } from '../../shared/energy/sourceHistory.js';
+import { integrateEnergy } from '../../shared/energy/energyIntegrate.js';
 
 export function createContext(overrides = {}) {
   const role = overrides.role || process.env.FLUX_ROLE || 'dev';
@@ -39,6 +41,19 @@ export function createContext(overrides = {}) {
   const historyService = createHistoryService({
     cloudClient, samplesReadRepo, kvRepo, permissions,
     tzOffsetMinutes: dongleClient.timezoneOffsetMinutes || 120,
+  });
+  // Public Overview daily split uses the same merged cloud+SQLite day series as Uptime,
+  // so "Grid Xm · Bat Ym" matches Uptime totals instead of partial local-only samples.
+  liveAggregator.setDailySplitProvider(async (nowMs) => {
+    const dateStr = historyService.todayStr();
+    const tzOffset = dongleClient.timezoneOffsetMinutes || 120;
+    const ownerSn = dongleClient.inverterSn || process.env.LUX_INVERTER_SN || null;
+    const readerSession = { role: 'viewer', serial: ownerSn, luxCookie: null };
+    const { points } = await historyService.getDayBundle(dateStr, { session: readerSession });
+    if (!points?.length) return null;
+    const hist = analyzePowerSourceHistory(points, dateStr, { nowMs });
+    const kwh = integrateEnergy(points, undefined, tzOffset).consumptionKwh;
+    return { kwh: Number(kwh.toFixed(2)), split: { gridSec: hist.totalGridSec, batterySec: hist.totalBatterySec } };
   });
   const homeSampleSync = createHomeSampleSync({ homeRelayClient, samplesWriteRepo, samplesReadRepo, kvRepo });
 

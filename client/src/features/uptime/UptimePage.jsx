@@ -148,11 +148,13 @@ export default function UptimePage() {
           {!shown.length && <div className="py-6 text-center text-xs text-on-variant">No intervals match filter</div>}
         </div>
 
-        <div className="mt-auto pt-4 flex items-center justify-end gap-3 text-[11px] font-mono text-on-variant">
-          <span>Page {safePage} of {pages}</span>
-          <button type="button" disabled={safePage <= 1} onClick={() => setPage((p) => p - 1)} className="p-1 disabled:opacity-30"><ChevronLeft size={14} /></button>
-          <button type="button" disabled={safePage >= pages} onClick={() => setPage((p) => p + 1)} className="p-1 disabled:opacity-30"><ChevronRight size={14} /></button>
-        </div>
+        {pages > 1 && (
+          <div className="mt-3 flex items-center justify-end gap-3 text-[11px] font-mono text-on-variant">
+            <span>Page {safePage} of {pages}</span>
+            <button type="button" disabled={safePage <= 1} onClick={() => setPage((p) => p - 1)} className="p-1 disabled:opacity-30"><ChevronLeft size={14} /></button>
+            <button type="button" disabled={safePage >= pages} onClick={() => setPage((p) => p + 1)} className="p-1 disabled:opacity-30"><ChevronRight size={14} /></button>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -4,9 +4,9 @@ import RingGauge from '../../../shared/ui/RingGauge.jsx';
 export default function InverterRingHero({ d, size = 304, compact = false }) {
   const soc = d?.soc ?? 0;
   const eff = d?.efficiencyPct ?? 0;
-  const pill = d?.pillLabel || 'STANDBY';
+  const pill = d ? (d.pillLabel || 'STANDBY') : '···';
   const lossText = d?.lossW !== undefined ? `~${d.lossW} W LOSS` : '— W LOSS';
-  const temp = d?.tempC ?? 0;
+  const tempText = d ? `${d.tempC ?? 0}°C` : '—';
   const ringColor = d?.colorToken === 'coral' ? '#E58E82' : '#66B89A';
 
   return (
@@ -29,7 +29,7 @@ export default function InverterRingHero({ d, size = 304, compact = false }) {
         {pill}
       </span>
       <span className={`${compact ? 'text-[9px]' : 'text-[11.5px]'} font-mono text-on-variant mt-2 tabular`}>
-        {lossText} · {temp}°C
+        {lossText} · {tempText}
       </span>
     </RingGauge>
   );

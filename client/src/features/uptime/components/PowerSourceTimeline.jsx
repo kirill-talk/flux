@@ -17,7 +17,10 @@ export default function PowerSourceTimeline({ data, rangeDays = 1, t }) {
   const span = Math.max(3600000, lastTs - firstTs);
 
   const polyPts = curve.map((p) => {
-    const pct = rangeDays > 1 ? ((p.ts - firstTs) / span) * 100 : (p.secPct ?? ((new Date(p.ts).getHours() * 3600 + new Date(p.ts).getMinutes() * 60) / 86400) * 100);
+    const tPart = String(p.time || '').includes(' ') ? String(p.time).split(' ')[1] : String(p.time || '');
+    const [hh, mm, ss] = tPart.split(':').map(Number);
+    const secOfDay = Number.isFinite(hh) ? hh * 3600 + (mm || 0) * 60 + (ss || 0) : 0;
+    const pct = rangeDays > 1 ? ((p.ts - firstTs) / span) * 100 : (secOfDay / 86400) * 100;
     return `${xForPct(pct)},${yForSoc(p.soc)}`;
   }).join(' ');
 
@@ -50,14 +53,23 @@ export default function PowerSourceTimeline({ data, rangeDays = 1, t }) {
         <text x={W - padR + 6} y={yForSoc(100) + 3} fontSize="9.5" fill="#8F99A6" fontFamily="monospace">100%</text>
         <text x={W - padR + 6} y={yForSoc(50) + 3} fontSize="9.5" fill="#8F99A6" fontFamily="monospace">50%</text>
 
-        {/* Bottom source strip */}
-        <rect x={padL} y={H - padB + 4} width={plotW} height="4" rx="2" fill="#8FC5E8" />
+        {/* Bottom source strip: drawn only over tracked intervals — never extends into future */}
+        <rect x={padL} y={H - padB + 4} width={plotW} height="4" rx="2" fill="rgba(143,197,232,0.12)" />
+        {intervals.filter((iv) => iv.mode === 'grid').map((iv, i) => (
+          <rect key={`g${i}`} x={xForPct(iv.startPct)} y={H - padB + 4} width={(iv.widthPct / 100) * plotW} height="4" fill="#8FC5E8" />
+        ))}
         {intervals.filter((iv) => iv.mode === 'battery').map((iv, i) => (
           <rect key={`s${i}`} x={xForPct(iv.startPct)} y={H - padB + 4} width={Math.max(1.5, (iv.widthPct / 100) * plotW)} height="4" fill="#E2C285" />
         ))}
 
         {ticks.map((h) => (
-          <text key={h} x={xForPct(h * 4)} y={H - 8} textAnchor="middle" fontSize="10" fill="#8F99A6" fontFamily="monospace">
+          <text
+            key={h}
+            x={h === 0 ? padL : h === 24 ? W - padR : xForPct(h * 4)}
+            y={H - 8}
+            textAnchor={h === 0 ? 'start' : h === 24 ? 'end' : 'middle'}
+            fontSize="10" fill="#8F99A6" fontFamily="monospace"
+          >
             {h === 24 ? '24:00' : `${String(h).padStart(2, '0')}:00`}
           </text>
         ))}

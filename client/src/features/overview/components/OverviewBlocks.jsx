@@ -4,20 +4,26 @@ import SegmentedBar from '../../../shared/ui/SegmentedBar.jsx';
 import { fmtShortDur, fmtInt, fmtHMS } from '../../../shared/utils/format.js';
 
 export function OnGridDurationBlock({ m, className = '' }) {
-  const title = m.onGrid ? m.t('hero.onGridDuration') : m.t('hero.onBatteryDuration');
+  const ready = Boolean(m.d?.powerSource);
+  const title = ready ? (m.onGrid ? m.t('hero.onGridDuration') : m.t('hero.onBatteryDuration')) : m.t('hero.onGridDuration');
   const hStr = fmtHMS(m.sessionSec);
+  const hasDaily = m.d?.dailyGridSec !== null && m.d?.dailyGridSec !== undefined;
   return (
     <div className={className}>
       <div className="micro-label">{title}</div>
-      <div className="text-[28px] lg:text-[26px] font-light text-on-surface tabular leading-tight mt-1">{hStr}</div>
+      {ready ? (
+        <div className="text-[28px] lg:text-[26px] font-light text-on-surface tabular leading-tight mt-1">{hStr}</div>
+      ) : (
+        <div className="mt-2 h-7 w-32 rounded bg-white/10 animate-pulse" />
+      )}
       <SegmentedBar
         className="mt-3"
         height={8}
         segments={[{ pct: m.gridPct, color: '#8FC5E8', key: 'g' }, { pct: m.batPct, color: '#E2C285', key: 'b' }]}
       />
       <div className="flex items-center justify-between mt-2.5 text-[11px] font-mono text-on-variant tabular">
-        <span className="inline-flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-ice" />Grid {fmtShortDur(m.gridSec)}</span>
-        <span className="inline-flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-champagne" />Bat {fmtShortDur(m.batSec)}</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-ice" />{hasDaily ? `Grid ${fmtShortDur(m.gridSec)}` : 'Grid —'}</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-champagne" />{hasDaily ? `Bat ${fmtShortDur(m.batSec)}` : 'Bat —'}</span>
       </div>
     </div>
   );
@@ -54,7 +60,7 @@ export function EnergyBalanceBlock({ d, className = '' }) {
   return (
     <div className={className}>
       <div className="micro-label text-right">Energy Balance</div>
-      <div className="text-[28px] lg:text-[26px] font-light text-on-surface tabular leading-tight mt-1 text-right">{d?.totalInputW ?? 0}W</div>
+      <div className="text-[28px] lg:text-[26px] font-light text-on-surface tabular leading-tight mt-1 text-right">{d ? `${d.totalInputW ?? 0}W` : '—'}</div>
       <SegmentedBar className="mt-3" height={8} segments={segs} />
       <div className="flex items-center justify-end flex-wrap gap-x-3 gap-y-1 mt-2.5 text-[10.5px] font-mono text-on-variant tabular">
         <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-champagne" />Home {home} W</span>

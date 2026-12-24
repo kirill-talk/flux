@@ -101,7 +101,7 @@ export function buildConsumptionSeries(points, { fromDate, toDate, tzOffsetMinut
 }
 
 export function buildUptimeSeries(points, { dateStr, sourceState = null, nowMs = Date.now() }) {
-  const history = analyzePowerSourceHistory(points, dateStr);
+  const history = analyzePowerSourceHistory(points, dateStr, { nowMs });
   const socCurve = downsampleSoc(points);
   return {
     ...history,

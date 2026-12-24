@@ -55,8 +55,8 @@ export default function ConsumptionPage() {
         <div className="relative flex-1 flex items-center">
           <EnergyPulseDesktop data={q.data} selectedIdx={selectedIdx} onSelect={setSelectedIdx} />
           {selectedBucket && (
-            <div className="absolute top-2 left-1/2 -translate-x-1/2 pointer-events-none">
-              <div className="pointer-events-auto"><ConsumptionTooltip bucket={selectedBucket} onClose={() => setSelectedIdx(null)} floating /></div>
+            <div className="absolute top-2 left-1/2 -translate-x-1/2 z-30 w-[344px] max-w-[calc(100vw-32px)] pointer-events-none flex justify-center">
+              <div className="pointer-events-auto w-full flex justify-center"><ConsumptionTooltip bucket={selectedBucket} onClose={() => setSelectedIdx(null)} /></div>
             </div>
           )}
         </div>
@@ -107,9 +107,12 @@ function Kpi({ title, children }) {
   return <div><div className="micro-label mb-1.5">{title}</div>{children}</div>;
 }
 function Big({ value, unit, accent = '' }) {
+  const unitCls = unit === '₴'
+    ? 'text-[23px] lg:text-[29px] font-medium text-on-variant ml-1.5 align-baseline'
+    : 'text-base font-normal text-on-variant ml-1.5';
   return (
     <div className={`text-[28px] lg:text-[36px] font-normal tracking-tight tabular leading-tight ${accent || 'text-on-surface'}`}>
-      {value} {unit && <span className="text-base font-normal text-on-variant ml-0.5">{unit}</span>}
+      {value}{unit && <span className={unitCls}>{unit}</span>}
     </div>
   );
 }

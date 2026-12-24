@@ -42,8 +42,19 @@ function normalizeHistoryItem(item) {
   return { time: item.time, ts, secOfDay, mode: isGrid ? 'grid' : 'battery', loadW: Math.max(0, loadW), batDisW, batChgW, gridImportW, soc };
 }
 
+const hmsOfSec = (sec) => {
+  const s = Math.max(0, Math.min(86399, Math.round(sec)));
+  return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+};
+
+function timeStrAtEnd(sample, endSec) {
+  const str = String(sample.time);
+  return str.includes(' ') ? `${str.split(' ')[0]} ${hmsOfSec(endSec)}` : hmsOfSec(endSec);
+}
+
 /** Builds Grid vs Battery intervals, totals, outage counts and energy per interval. */
-export function analyzePowerSourceHistory(items, dateStr = '') {
+export function analyzePowerSourceHistory(items, dateStr = '', options = {}) {
+  const nowMs = Number.isFinite(options.nowMs) ? options.nowMs : Date.now();
   const parsed = (items || []).map(normalizeHistoryItem).filter(Boolean).sort((a, b) => a.ts - b.ts);
   const intervals = [];
   const groups = [];
@@ -51,39 +62,50 @@ export function analyzePowerSourceHistory(items, dateStr = '') {
   for (let i = 0; i < parsed.length; i++) {
     const cur = parsed[i];
     const next = i < parsed.length - 1 ? parsed[i + 1] : null;
-    let dtSec = 360;
-    if (next) {
-      const diff = Math.floor((next.ts - cur.ts) / 1000);
-      if (diff > 0 && diff <= 1800) dtSec = diff;
-    }
-    const dtH = dtSec / 3600;
-    const last = groups[groups.length - 1];
-    const seg = {
-      loadAvgW: cur.loadW,
-      disKwh: (cur.batDisW * dtH) / 1000,
-      chgKwh: (cur.batChgW * dtH) / 1000,
-      gridKwh: (cur.gridImportW * dtH) / 1000,
-      consKwh: (cur.loadW * dtH) / 1000,
-      weightedLoad: cur.loadW * dtSec,
-      maxLoadW: cur.loadW,
-    };
+    const diffSec = next ? Math.floor((next.ts - cur.ts) / 1000) : 0;
+    const continuous = Boolean(next) && diffSec > 0 && diffSec <= 1800;
 
-    if (!last || last.mode !== cur.mode) {
+    // End boundary of THIS sample's slice: never extends into future beyond nowMs for last open slice.
+    let endSec;
+    let endTime;
+    if (continuous) {
+      endSec = next.secOfDay;
+      endTime = next.time;
+    } else if (next) {
+      endSec = Math.min(86400, cur.secOfDay + 300);
+      endTime = timeStrAtEnd(cur, endSec);
+    } else {
+      endSec = Math.min(86400, Math.max(cur.secOfDay, cur.secOfDay + Math.round((nowMs - cur.ts) / 1000)));
+      endTime = timeStrAtEnd(cur, endSec);
+    }
+
+    const weightSec = continuous ? diffSec : 0;
+    const dtH = weightSec / 3600;
+    const last = groups[groups.length - 1];
+    const breakGap = Boolean(last) && (cur.ts - last._lastTs) > 1800000;
+
+    if (!last || last.mode !== cur.mode || breakGap) {
       groups.push({
-        mode: cur.mode, startTime: cur.time, endTime: next ? next.time : cur.time,
-        startSoc: cur.soc, endSoc: next ? next.soc : cur.soc, startSecOfDay: cur.secOfDay,
-        durationSec: dtSec, ...seg,
+        mode: cur.mode, startTime: cur.time, endTime,
+        startSecOfDay: cur.secOfDay, endSecOfDay: endSec,
+        startSoc: cur.soc, endSoc: next ? next.soc : cur.soc,
+        weightSec, weightedLoad: cur.loadW * weightSec, maxLoadW: cur.loadW,
+        disKwh: (cur.batDisW * dtH) / 1000, chgKwh: (cur.batChgW * dtH) / 1000,
+        gridKwh: (cur.gridImportW * dtH) / 1000, consKwh: (cur.loadW * dtH) / 1000,
+        _lastTs: cur.ts,
       });
     } else {
-      last.endTime = next ? next.time : cur.time;
+      last.endTime = endTime;
+      last.endSecOfDay = endSec;
       last.endSoc = next ? next.soc : cur.soc;
-      last.durationSec += dtSec;
-      last.weightedLoad += cur.loadW * dtSec;
+      last.weightSec += weightSec;
+      last.weightedLoad += cur.loadW * weightSec;
       last.maxLoadW = Math.max(last.maxLoadW, cur.loadW);
-      last.disKwh += seg.disKwh;
-      last.chgKwh += seg.chgKwh;
-      last.gridKwh += seg.gridKwh;
-      last.consKwh += seg.consKwh;
+      last.disKwh += (cur.batDisW * dtH) / 1000;
+      last.chgKwh += (cur.batChgW * dtH) / 1000;
+      last.gridKwh += (cur.gridImportW * dtH) / 1000;
+      last.consKwh += (cur.loadW * dtH) / 1000;
+      last._lastTs = cur.ts;
     }
   }
 
@@ -91,6 +113,7 @@ export function analyzePowerSourceHistory(items, dateStr = '') {
   const r2 = (v) => Math.round(v * 100) / 100;
 
   for (const g of groups) {
+    g.durationSec = Math.max(0, Math.min(86400 - g.startSecOfDay, g.endSecOfDay - g.startSecOfDay));
     const startPct = Math.min(100, (g.startSecOfDay / 86400) * 100);
     const widthPct = Math.max(0, Math.min(100 - startPct, (g.durationSec / 86400) * 100));
     const startSoc = Math.round(g.startSoc);
@@ -114,7 +137,7 @@ export function analyzePowerSourceHistory(items, dateStr = '') {
       mode: g.mode, startTime: g.startTime, endTime: g.endTime,
       startPct: Number(startPct.toFixed(3)), widthPct: Number(widthPct.toFixed(3)),
       durationSec: g.durationSec, startSoc, endSoc, socDelta: endSoc - startSoc,
-      avgLoadW: g.durationSec > 0 ? Math.round(g.weightedLoad / g.durationSec) : 0,
+      avgLoadW: g.weightSec > 0 ? Math.round(g.weightedLoad / g.weightSec) : 0,
       maxLoadW: Math.round(g.maxLoadW),
       batteryDischargeKwh: r2(g.disKwh), batteryChargeKwh: r2(g.chgKwh),
       gridImportKwh: r2(g.gridKwh), consumptionKwh: r2(g.consKwh),

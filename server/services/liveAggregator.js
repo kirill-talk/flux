@@ -12,7 +12,19 @@ export function createLiveAggregator({ role, dongleClient, cloudClient, samplesW
   let lastPersistedAt = 0;
   let lastPersistedGridState = null;
   let dailyCache = { at: 0, kwh: 0, split: null };
+  let dailySplitProvider = null;
   let lastSummaryMeta = { source: 'cloud', stale: true, updatedAt: 0 };
+
+  async function getDaily(nowMs = Date.now()) {
+    if (Date.now() - dailyCache.at < 60000) return dailyCache;
+    if (dailySplitProvider) {
+      try {
+        const res = await dailySplitProvider(nowMs);
+        if (res?.split) { dailyCache = { at: Date.now(), ...res }; return dailyCache; }
+      } catch { /* fallback to local-only below */ }
+    }
+    return getDailyStats(nowMs);
+  }
 
   function saveToDb({ live, tableRow, ts, dateStr, timeStr, force = false }) {
     const gridState = Boolean(live.isGridOnline);
@@ -112,8 +124,12 @@ export function createLiveAggregator({ role, dongleClient, cloudClient, samplesW
       const res = await getLive(options);
       const live = res.live;
       const powerSource = sourceStateService.getCurrent({ isGridOnline: live.isGridOnline, soc: live.soc, nowMs: Date.now() });
-      const daily = getDailyStats();
+      const daily = await getDaily();
       return toPublicLiveSummary(live, { powerSource, dailyKwh: daily.kwh, dailySplit: daily.split, stale: Boolean(res.meta?.stale) });
+    },
+    setDailySplitProvider(fn) {
+      dailySplitProvider = fn;
+      dailyCache.at = 0;
     },
     getStatusMeta() {
       return lastSummaryMeta;
