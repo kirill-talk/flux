@@ -3,6 +3,9 @@ import { setSessionCookie, readSessionToken } from '../auth/sessions.js';
 
 export function createAuthRouter({ permissions, sessionStore, ttlDays = 14 }) {
   const router = Router();
+  const guestFails = new Map(); // ip -> { count, resetAt } — basic brute-force guard for guest password
+  const WINDOW_MS = 10 * 60 * 1000;
+  const MAX_FAILS = 20;
 
   router.post('/auth/login', async (req, res) => {
     const { account, password, server } = req.body || {};
@@ -10,8 +13,18 @@ export function createAuthRouter({ permissions, sessionStore, ttlDays = 14 }) {
 
     try {
       if (account === 'viewer') {
+        const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+        const rec = guestFails.get(ip);
+        const now = Date.now();
+        if (rec && now < rec.resetAt && rec.count >= MAX_FAILS) {
+          return res.status(429).json({ success: false, error: 'Too many attempts, try again later' });
+        }
         const session = permissions.loginAsViewer(password);
-        if (!session) return res.status(401).json({ success: false, error: 'Invalid viewer password' });
+        if (!session) {
+          guestFails.set(ip, rec && now < rec.resetAt ? { count: rec.count + 1, resetAt: rec.resetAt } : { count: 1, resetAt: now + WINDOW_MS });
+          return res.status(401).json({ success: false, error: 'Invalid guest password' });
+        }
+        guestFails.delete(ip);
         setSessionCookie(req, res, session.token, ttlDays * 86400);
         return res.json({ success: true, role: session.role, serial: session.serial, session: permissions.safeSessionView(session) });
       }

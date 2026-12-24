@@ -88,17 +88,28 @@ test('public vs authenticated API matrix never leaks private fields or trusts Or
   assert.match(setCookie, /HttpOnly/);
   const cookie = setCookie.split(';')[0];
 
+  // Guest (viewer) sees charts/series and live, but NOT raw 90-param table or CSV
+  const seriesRes = await fetch(`${base}/api/telemetry/series?type=consumption&from=2026-12-24&to=2026-12-24`, { headers: { Cookie: cookie } });
+  assert.equal(seriesRes.status, 200);
+  const liveRes = await fetch(`${base}/api/telemetry/live`, { headers: { Cookie: cookie } });
+  assert.equal(liveRes.status, 200);
+  const guestStatus = await (await fetch(`${base}/api/status`, { headers: { Cookie: cookie } })).json();
+  assert.equal(guestStatus.session.role, 'viewer');
+
   const tableRes = await fetch(`${base}/api/telemetry/table?date=2026-12-24`, { headers: { Cookie: cookie } });
-  assert.equal(tableRes.status, 200);
-  const table = await tableRes.json();
-  assert.equal(table.paramCount, 90);
+  assert.equal(tableRes.status, 403);
 
   const csvRes = await fetch(`${base}/api/telemetry/export.csv?date=2026-12-24`, { headers: { Cookie: cookie } });
-  assert.equal(csvRes.status, 200);
-  assert.match(csvRes.headers.get('content-type'), /text\/csv/);
-  assert.ok((await csvRes.text()).includes('P_LOAD'));
+  assert.equal(csvRes.status, 403);
+
+  // Wrong guest password -> 401, Luxpower account named 'viewer' cannot bypass
+  const badGuest = await fetch(`${base}/api/auth/login`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ account: 'viewer', password: 'wrong-guest-pass' }),
+  });
+  assert.equal(badGuest.status, 401);
 
   await fetch(`${base}/api/auth/logout`, { method: 'POST', headers: { Cookie: cookie } });
-  const afterLogout = await fetch(`${base}/api/telemetry/table?date=2026-12-24`, { headers: { Cookie: cookie } });
+  const afterLogout = await fetch(`${base}/api/telemetry/series?type=uptime`, { headers: { Cookie: cookie } });
   assert.equal(afterLogout.status, 401);
 });

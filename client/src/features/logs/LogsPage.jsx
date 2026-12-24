@@ -16,7 +16,8 @@ import { PARAM_META, formatParamValue, searchParamMeta } from '../../../../share
 const ROWS_PER_PAGE = 10;
 
 export default function LogsPage() {
-  const { isAuthenticated, t, lang } = useFluxStore();
+  const { isAuthenticated, session, t, lang } = useFluxStore();
+  const isGuest = session?.role === 'viewer';
   const [date, setDate] = useState(todayLocalStr);
   const [viewMode, setViewMode] = useState('stream');
   const [page, setPage] = useState(1);
@@ -27,7 +28,7 @@ export default function LogsPage() {
   const [csvBusy, setCsvBusy] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const q = useTableQuery({ date, page, rows: ROWS_PER_PAGE }, isAuthenticated);
+  const q = useTableQuery({ date, page, rows: ROWS_PER_PAGE }, isAuthenticated && !isGuest);
   const rows = useMemo(() => q.data?.rows || [], [q.data]);
   const total = q.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / ROWS_PER_PAGE));
@@ -41,6 +42,9 @@ export default function LogsPage() {
   }, [rows, viewMode, selectedTime]);
 
   if (!isAuthenticated) return <LockedFeature />;
+  if (isGuest) {
+    return <LockedFeature title={t('common.guestLogsTitle')} text={t('common.guestLogsHint')} />;
+  }
 
   const selectedRecord = rows.find((r) => r.time === selectedTime) || rows[0] || null;
   const detailRecord = rows.find((r) => r.time === detailTime) || (detailTime ? selectedRecord : null);

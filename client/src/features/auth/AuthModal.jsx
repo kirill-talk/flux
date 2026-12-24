@@ -9,12 +9,30 @@ export default function AuthModal() {
   const [showPass, setShowPass] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [guestPassword, setGuestPassword] = useState('');
+  const [guestBusy, setGuestBusy] = useState(false);
+  const [guestError, setGuestError] = useState('');
 
   useEffect(() => {
-    if (authModalOpen) { setError(''); setBusy(false); }
+    if (authModalOpen) { setError(''); setBusy(false); setGuestError(''); setGuestBusy(false); }
   }, [authModalOpen]);
 
   if (!authModalOpen) return null;
+
+  const submitGuest = async (e) => {
+    e.preventDefault();
+    if (!guestPassword || guestBusy) return;
+    setGuestBusy(true);
+    setGuestError('');
+    try {
+      await login({ account: 'viewer', password: guestPassword });
+      setGuestPassword('');
+    } catch (err) {
+      setGuestError(err.status === 401 ? t('common.guestInvalid') : (err.status === 429 ? 'Too many attempts, try later' : (err.message || 'Sign in failed')));
+    } finally {
+      setGuestBusy(false);
+    }
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -43,9 +61,9 @@ export default function AuthModal() {
           <X size={17} />
         </button>
         <h2 className="text-[26px] font-semibold tracking-tight text-on-surface leading-tight">Flux</h2>
-        <p className="text-xs text-on-variant mt-1.5 mb-8">{t('common.signInPrompt')}</p>
+        <p className="text-xs text-on-variant mt-1.5 mb-6">{t('common.signInPrompt')}</p>
 
-        <form onSubmit={submit} className="flex flex-col gap-6">
+        <form onSubmit={submit} className="flex flex-col gap-5">
           <label className="flex flex-col gap-2">
             <span className="micro-label">{t('common.username')}</span>
             <input
@@ -83,6 +101,35 @@ export default function AuthModal() {
             className="mt-1 w-full py-3 rounded-xl bg-surface-pewter/75 hover:bg-surface-high text-on-surface text-sm font-medium border border-white/15 edge-lit disabled:opacity-50 transition"
           >
             {busy ? 'Signing in…' : t('common.signIn')}
+          </button>
+        </form>
+
+        <div className="flex items-center gap-3 my-5 text-[10px] uppercase tracking-widest text-on-variant/60 font-mono">
+          <span className="flex-1 h-px bg-white/10" />
+          <span>{t('common.guestTitle')}</span>
+          <span className="flex-1 h-px bg-white/10" />
+        </div>
+
+        <form onSubmit={submitGuest} className="flex flex-col gap-3">
+          <p className="text-[11.5px] text-on-variant leading-snug -mt-1">{t('common.guestHint')}</p>
+          <label className="flex flex-col gap-1.5">
+            <span className="micro-label">{t('common.guestPassword')}</span>
+            <input
+              type="password"
+              autoComplete="off"
+              value={guestPassword}
+              onChange={(e) => setGuestPassword(e.target.value)}
+              placeholder={t('common.guestPassword')}
+              className="bg-transparent border-b border-white/20 focus:border-champagne/70 outline-none py-1.5 text-sm text-on-surface placeholder:text-on-variant/35 transition"
+            />
+          </label>
+          {guestError && <div className="text-xs text-coral bg-coral/10 border border-coral/20 rounded-lg px-3 py-2">{guestError}</div>}
+          <button
+            type="submit"
+            disabled={guestBusy || !guestPassword}
+            className="mt-1 w-full py-2.5 rounded-xl glass-pill hover:bg-surface-high text-champagne text-sm font-medium border border-champagne/25 disabled:opacity-50 transition"
+          >
+            {guestBusy ? t('common.guestBusy') : t('common.guestSignIn')}
           </button>
         </form>
       </div>

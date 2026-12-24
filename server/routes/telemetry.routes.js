@@ -12,6 +12,13 @@ const clampDate = (v, fallback) => (typeof v === 'string' && DATE_RE.test(v) ? v
 export function createTelemetryRouter({ historyService, liveAggregator, sourceStateService, permissions, dongleClient }) {
   const router = Router();
   router.use(permissions.requireSession);
+  // Guest (viewer) role is allowed charts/history series and live, but never raw 90-param logs or CSV export.
+  router.use((req, res, next) => {
+    if (req.session.role === 'viewer' && (req.path === '/table' || req.path === '/export.csv')) {
+      return res.status(403).json({ success: false, error: 'Guest access does not include raw logs or CSV export' });
+    }
+    next();
+  });
 
   router.get('/live', async (req, res) => {
     if (req.session.role === 'user' && req.query.serial && req.query.serial !== req.session.serial) {
