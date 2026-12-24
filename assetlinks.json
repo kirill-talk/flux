@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.flux.app",
+    "sha256_cert_fingerprints": ["59:3F:1A:88:11:1B:80:60:F1:7B:5D:9E:4A:3A:10:ED:DE:A8:43:C7:6E:01:9E:3E:58:3D:9C:86:F2:80:9D:9A"]
+  }
+}]

@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#292F37"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Flux — налаштування"
+            android:textColor="#F1F5F9"
+            android:textSize="23sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Віджет працює автономно. Тап по віджету відкриває PWA Flux."
+            android:textColor="#BAC4D0"
+            android:textSize="12.5sp" />
+
+        <EditText
+            android:id="@+id/edit_account"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:hint="Логін LuxpowerTek"
+            android:inputType="text"
+            android:singleLine="true"
+            android:textColor="#F1F5F9"
+            android:textColorHint="#7D8794" />
+
+        <EditText
+            android:id="@+id/edit_password"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:hint="Пароль LuxpowerTek"
+            android:inputType="textPassword"
+            android:singleLine="true"
+            android:textColor="#F1F5F9"
+            android:textColorHint="#7D8794" />
+
+        <EditText
+            android:id="@+id/edit_api_url"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:hint="URL сервера API"
+            android:inputType="textUri"
+            android:singleLine="true"
+            android:textColor="#F1F5F9"
+            android:textColorHint="#7D8794" />
+
+        <EditText
+            android:id="@+id/edit_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:hint="Черга графіка (напр. 5.1 · порожньо — авто)"
+            android:inputType="text"
+            android:singleLine="true"
+            android:textColor="#F1F5F9"
+            android:textColorHint="#7D8794" />
+
+        <EditText
+            android:id="@+id/edit_interval"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:hint="Фонове оновлення, хв (15–120)"
+            android:inputType="number"
+            android:singleLine="true"
+            android:textColor="#F1F5F9"
+            android:textColorHint="#7D8794" />
+
+        <Switch
+            android:id="@+id/switch_direct"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="Напряму до Luxpower Cloud (без сервера Flux)"
+            android:textColor="#E5E7EB"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btn_save"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="@string/btn_save" />
+
+        <TextView
+            android:id="@+id/text_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:textColor="#8CCDB9"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btn_open_app"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="Відкрити Flux" />
+    </LinearLayout>
+</ScrollView>

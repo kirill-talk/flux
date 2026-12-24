@@ -1,35 +1,19 @@
-# Dependencies
 node_modules/
 client/node_modules/
-
-# Production builds
-dist/
 client/dist/
-
-# Environment variables & secrets
+*.log
 .env
 .env.*
 !.env.example
-
-# Logs
-logs/
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# Editor / OS files
 .DS_Store
-Thumbs.db
-.idea/
-.vscode/
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-
-# Temporary / Cache files
-.eslintcache
-.cache/
-.vite/
+data/
+downloads/
+android/keystore.properties
+android/local.properties
+*.keystore
+*.jks
+android/.gradle/
+android/build/
+android/app/build/
+android/.kotlin/
+coverage/

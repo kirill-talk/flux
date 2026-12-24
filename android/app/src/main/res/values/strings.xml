@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Flux</string>
+    <string name="widget_description">SOC батареї, прогноз та графік відключень Flux</string>
+    <string name="widget_title">Flux</string>
+    <string name="widget_placeholder_soc">--%</string>
+    <string name="widget_placeholder_voltage">--.- В</string>
+    <string name="widget_waiting">Налаштуйте підключення</string>
+    <string name="widget_waiting_short">Немає даних</string>
+    <string name="settings_title">Flux — налаштування віджета</string>
+    <string name="btn_save">Зберегти та оновити</string>
+    <string name="btn_test_connection">Перевірити з’єднання</string>
+</resources>

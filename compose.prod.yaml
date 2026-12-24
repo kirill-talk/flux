@@ -1,0 +1,29 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: flux:prod
+    container_name: flux-app
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      FLUX_ROLE: prod
+      SQLITE_PATH: /app/data/flux.db
+      PORT: 3001
+    ports:
+      - '127.0.0.1:3002:3001'
+    volumes:
+      - flux-prod-data:/app/data
+      - ./downloads:/app/downloads:ro
+      - ./assetlinks.json:/app/assetlinks.json:ro
+    networks:
+      - aether_default
+
+networks:
+  aether_default:
+    external: true
+
+volumes:
+  flux-prod-data:

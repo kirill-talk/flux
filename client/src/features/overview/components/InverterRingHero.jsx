@@ -1,0 +1,36 @@
+import React from 'react';
+import RingGauge from '../../../shared/ui/RingGauge.jsx';
+
+export default function InverterRingHero({ d, size = 304, compact = false }) {
+  const soc = d?.soc ?? 0;
+  const eff = d?.efficiencyPct ?? 0;
+  const pill = d?.pillLabel || 'STANDBY';
+  const lossText = d?.lossW !== undefined ? `~${d.lossW} W LOSS` : '— W LOSS';
+  const temp = d?.tempC ?? 0;
+  const ringColor = d?.colorToken === 'coral' ? '#E58E82' : '#66B89A';
+
+  return (
+    <RingGauge
+      size={size}
+      outerPct={soc}
+      outerColor={ringColor}
+      innerPct={eff}
+      innerColor="#E2C285"
+      accentArc={d?.isGridOnline}
+      innerTrackColor="#1D222A"
+      innerStroke={6}
+      innerRadius={122}
+    >
+      <span className={`micro-label ${compact ? 'text-[8.5px]' : ''}`}>INVERTER</span>
+      <div className={`${compact ? 'text-[26px]' : 'text-[42px]'} font-display font-normal tracking-tight text-on-surface tabular leading-none my-1`}>
+        {eff ? `${eff}%` : '—'}
+      </div>
+      <span className={`glass-pill rounded-full ${compact ? 'px-2.5 py-0.5 text-[8px]' : 'px-3.5 py-1 text-[10.5px]'} font-label uppercase tracking-wider text-on-surface border border-white/10`}>
+        {pill}
+      </span>
+      <span className={`${compact ? 'text-[9px]' : 'text-[11.5px]'} font-mono text-on-variant mt-2 tabular`}>
+        {lossText} · {temp}°C
+      </span>
+    </RingGauge>
+  );
+}

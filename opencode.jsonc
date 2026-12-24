@@ -1,0 +1,29 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "watcher": {
+    "ignore": ["node_modules/**", "client/dist/**", "android/**/build/**", "**/.gradle/**", "downloads/**", "data/**"]
+  },
+  "tool_output": {
+    "max_lines": 200,
+    "max_bytes": 20480
+  },
+  "permissions": [
+    { "action": "subagent", "resource": "*", "effect": "ask" },
+    { "action": "websearch", "resource": "*", "effect": "ask" },
+    { "action": "webfetch", "resource": "*", "effect": "ask" }
+  ],
+  "agents": {
+    "explore": {
+      "system": "Ищи локально через grep/glob, читай точечно read(offset, limit). Верни только ссылки путь:строка и вывод — максимум 10 строк всего ответа. Не вставляй код-блоки длиннее 2 строк. Не запускай других субагентов.",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "general": {
+      "system": "Верни только ссылки путь:строка и краткий вывод — максимум 10 строк всего ответа. Не вставляй код-блоки длиннее 2 строк. Не запускай других субагентов.",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    }
+  }
+}

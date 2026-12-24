@@ -1,21 +1,29 @@
 {
-  "name": "data-visualizer",
-  "version": "1.0.0",
-  "description": "",
-  "main": "server.js",
+  "name": "flux",
+  "version": "2.0.0",
+  "description": "Flux — Luxpower SNA 6000 + Dyness battery telemetry (PWA, backend, Android TWA + widget)",
+  "main": "server/index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node server.js",
-    "dev": "node server.js",
-    "build": "cd client && npm run build"
+    "start": "node server/index.js",
+    "dev": "node server/index.js",
+    "build": "npm --prefix client run build",
+    "check-sizes": "node scripts/check-sizes.mjs",
+    "test": "node --test \"tests/**/*.test.js\"",
+    "verify": "npm run check-sizes && npm test && npm --prefix client run build"
   },
-  "keywords": [],
-  "type": "commonjs",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "axios": "^1.21.1",
+    "better-sqlite3": "^11.7.0",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "morgan": "^1.12.1"
+  },
+  "allowScripts": {
+    "better-sqlite3@11.10.0": true
   }
 }

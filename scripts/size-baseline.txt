@@ -1,0 +1,1 @@
+# Legacy files over 400 lines: path:maxAllowedLines (currently none — strict limit enforced)

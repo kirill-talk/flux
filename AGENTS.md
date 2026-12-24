@@ -1,105 +1,85 @@
-# AI Agent Context & Project Guidelines
+# AGENTS.md — Flux
 
-This document provides essential context, architecture details, and runtime environments for AI agents working on the **Luxpower Data Visualizer** project.
+**Flux** — мониторинг инвертора **Luxpower SNA 6000** и связки **3× Dyness B4850** (48V 50Ah каждый: номинал 7.2 кВт·ч, полезный запас выше отсечки 15% SOC = **6.12 кВт·ч**). Фотопанели (PV) сейчас не подключены (`0 W`).
+
+**Стек**: Node.js 22 (Express 5, **ESM**) + `better-sqlite3` (WAL), React 18 + Vite 5 + Tailwind + TanStack Query + HashRouter (`client/`), PWA (`vite-plugin-pwa`), Android (`android/`, Kotlin — одно приложение TWA + виджет, `applicationId com.flux.app`).
 
 ---
 
-## 🌐 Environments & Endpoints
+## Критические инварианты
 
-| Environment | URL / Endpoint | Purpose / Description |
+1. **Донгл строго Read-Only (`0x04`)**: только Modbus `Read Input Registers` по TCP `:8000` (`src/api/dongle/packetCodec.js`). Никогда не реализовывать `0x03`/`0x06`/`0x10` или запись настроек инвертора. Тест `tests/dongle/packetCodec.test.js` проверяет это.
+2. **Авторизация — только серверная сессия, НЕ Origin**: никогда не доверять `Origin` или отсутствию `Origin`. Сессии в HttpOnly cookie `flux_session` (`server/auth/sessions.js`). Публично без входа доступны только allowlist-сводка Overview (`toPublicLiveSummary`) и расписание отключений. История, `/series`, `/table`, `/logs`, CSV — только `requireSession`.
+3. **Утечки закрыты**: публичные ответы не содержат `serialNum`, `account`, `plant`, IP/URL донгла/туннеля, сырых `lastDongleError`, hex-статусов и `faultCode`. Секреты `.env`, `keystore.properties`, `*.keystore` никогда не коммитить.
+4. **Жёсткий лимит ≤ 400 строк** для модулей `.js/.jsx/.ts/.tsx/.kt/.py` (контроль `npm run check-sizes` — ratchet: новые файлы >400 запрещены, legacy из `scripts/size-baseline.txt` не могут расти; цель — пустой baseline). Разбивать god-файлы на фасады (`index.js`, тонкий `*Page.jsx`, `*Client.js`) + узкие модули (`services/`, `repos/`, `hooks/`, `components/`).
+5. **Локальное время инвертора**: для разбора строк `YYYY-MM-DD HH:mm:ss` и ночного тарифа использовать `parseLocalTimeToTs` / `hourInOffset` из `shared/timeInfo.js` (на VPS в Амстердаме системное время UTC — парсить через локальную TZ сервера нельзя).
+6. **Смысл бейджа `LAN`**: `LAN` означает «приложение получает данные с физического донгла» (`source === 'dongle'`), независимо от того, идёт ли он напрямую по LAN или ретранслируется Home Dev → Cloudflare Tunnel → Amsterdam Prod. Иначе — `CLOUD`. Таймер `ON GRID/ON BATTERY DURATION` идёт **с момента последнего переключения источника** (`powerSource.sinceTs` в SQLite) и **не сбрасывается в 00:00**.
+7. **Никаких GitHub Actions** (исчерпана квота; `.github/workflows` удалены). Сборка и деплой — только локальными скриптами из `scripts/`. `git push origin main` — только синхронизация исходников.
+
+---
+
+## Окружения и топология
+
+| Контур | URL / адрес | Где и как работает |
 | :--- | :--- | :--- |
-| **Dev Server (Self-hosted)** | `https://<APP_DOMAIN>/` | Self-hosted live environment managed via Docker Compose and Traefik reverse proxy (configured in `.env`). |
-| **Dev API Base URL** | `https://<APP_DOMAIN>/api` | Direct API endpoint on the dev server for telemetry, authentication, and status. |
-| **GitHub Pages (Production)** | `https://kirill-talk.github.io/luxpower-data-visualizer/` | Standalone static SPA frontend deployed via GitHub Actions from `main`. |
-| **Cloudflare Worker Proxy** | `https://luxpower-proxy.kirill-talk.workers.dev/api` | Stateless CORS proxy and automatic fallback endpoint for static deployments. |
-| **Local Docker Port** | `http://localhost:3001` | Local containerized backend server (`compose.yaml`). |
-| **Local Dev Client** | `http://localhost:5173` | Local Vite dev server (`client/`). |
+| **Amsterdam Prod (постоянный аптайм)** | `https://flux.kidev.uk` | VPS `aether-prod` (`193.123.62.53`, SSH alias в `~/.ssh/config`). Каталог `/opt/flux`, compose `compose.prod.yaml`, контейнер `flux-app`, сеть `aether_default` (доступен из `aether-cloudflared` как `http://flux-app:3001`), loopback health `127.0.0.1:3002`. SQLite в volume `flux-prod-data`, APK в `/opt/flux/downloads` → `/downloads`. |
+| **Home Dev (дом, LAN + Cloudflare Tunnel)** | `https://flux-local.kidev.uk`, LAN `http://<LAN-IP>:3001` | Папка `/home/local/projects/flux`, `compose.yaml`, контейнер `flux-dev` (`flux:latest`), порт `3001`, Traefik docker-сеть `web`. Cloudflare Tunnel — локальный контейнер `cloudflared` (`TUNNEL_TOKEN`). Опрашивает донгл по LAN и отдаёт локальные данные по туннелю Prod'у. Работает в LAN без интернета. |
+| **Старый dev-домен** | `https://data-visualizer.kidev.uk` | Временно включён в Traefik label роутера `flux-local` для бесшовной миграции. |
+
+**Поток данных Prod**: `донгл → Home Dev → https://flux-local.kidev.uk (Cloudflare Tunnel) → Prod liveAggregator (с заголовком X-Flux-Relay-Token) → браузер/TWA`. При недоступности Home Dev Prod переходит на Luxpower Cloud (`source: 'cloud'` → бейдж `CLOUD`). История Prod накапливает в своей SQLite и кэширует суточные таблицы облака в `kv_cache`.
 
 ---
 
-## 🏗 Architecture & Components
+## Команды и деплой (без GitHub Actions)
 
-```
-├── src/
-│   └── api/
-│       ├── dongle.js           # Strict Read-Only LAN TCP client (0x04 Input Registers, rolling buffer)
-│       └── luxpower.js         # Luxpowertek Cloud HTTP client with auto re-authentication
-├── client/                     # Frontend SPA (React 18, Vite, Tailwind CSS, ECharts)
-│   ├── src/
-│   │   ├── App.jsx             # Main application state, 15s live polling, 6m history sync, KPIs
-│   │   ├── components/         # UI Components (PowerFlowDiagram, Charts, DataTable, AuthModal, mobile/)
-│   │   └── utils/
-│   │       ├── config.js       # API Base URL resolution, 5s timeout & Cloudflare Worker failover
-│   │       ├── energyMath.js   # Energy integration, uptime/autonomy, dynamic cycles & SOH
-│   │       ├── i18n.js         # Dual-language dictionary (EN / UA)
-│   │       └── telemetryCache.js # IndexedDB persistent day-chart cache & concurrency pool
-│   └── vite.config.js          # Handles VITE_BASE_PATH and local /api dev proxy
-├── server.js                   # Node.js Express Gateway Backend (Hybrid Dongle + Cloud & multi-user isolation)
-├── cloudflare-worker/          # Serverless Worker Proxy for static deployments
-│   └── worker.js               # Stateless CORS proxy handling auth and telemetry forwarding
-├── compose.yaml                # Docker Compose config with Traefik routing (${APP_DOMAIN})
-├── .github/workflows/deploy.yml# Automated SPA build & deploy workflow
-├── .env.example                # Template for environment variables
-└── .env                        # Local credentials, dongle IP/serials & APP_DOMAIN (ignored by Git)
-```
+| Действие | Команда |
+| :--- | :--- |
+| Проверка размеров | `npm run check-sizes` |
+| Unit/integration тесты | `npm test` (`node --test`) или точечно `node --test tests/.../file.test.js` |
+| Полная проверка перед деплоем | `npm run verify` (размеры + тесты + сборка PWA) |
+| Пересборка Home Dev | `./scripts/deploy-dev.sh` (пересоздаёт контейнер; `.env` применяется) |
+| Деплой Amsterdam Prod | `./scripts/deploy-prod.sh` (SSH `aether-prod`, сборка Docker на VPS, health-check `127.0.0.1:3002`) |
+| Сборка подписанного APK | `./scripts/build-apk.sh` (JDK 17 и SDK в `~/android-dev/`, релизный ключ создаётся один раз локально, генерирует `assetlinks.json`, тесты + `assembleRelease`) |
+| Публикация APK на Prod | `./scripts/publish-apk.sh` (APK + `version.json` в `/opt/flux/downloads/`, `assetlinks.json` в `/opt/flux/assetlinks.json`) |
+| Точечные Android-тесты | `cd android && JAVA_HOME=$HOME/android-dev/jdk17 ANDROID_HOME=$HOME/android-dev/sdk ./gradlew testDebugUnitTest` |
+
+**Требование Cloudflare Zero Trust (ручной шаг в панели или CF API токен)**: туннели удалённо управляемые (`TUNNEL_TOKEN`). Нужны Public Hostname записи:
+- на локальном туннеле: `flux-local.kidev.uk` → service `http://traefik:80` (Host header сохраняется — Traefik маршрутизирует на `flux-dev`);
+- на туннеле VPS (`aether-cloudflared`): `flux.kidev.uk` → service `http://flux-app:3001`.
 
 ---
 
-## 🔑 Authentication, Dongle & API Behavior
+## Правила чтения и LLM-экономии (обязательно)
 
-1. **Self-hosted / Docker Hybrid Mode (`server.js` + `src/api/dongle.js`)**:
-   - **Direct LAN Dongle Polling (Strict Read-Only)**: When `LUX_DONGLE_HOST`, `LUX_DONGLE_SN`, and `LUX_INVERTER_SN` are configured in `.env`, `LuxpowerDongleClient` polls TCP port `8000` every 15 seconds using **only** Modbus function `0x04` (`Read Input Registers`) for banks `0..119`. Holding register reads (`0x03`) and writes (`0x06`/`0x10`) are never implemented.
-   - **Rolling Daily Buffer**: `dongle.js` records snapshots in memory every 60s (table rows), every 5m (chart points), and immediately on Grid ↔ EPS transitions, merging newer points with Luxpower Cloud data for today's `/api/telemetry/table` and `/api/telemetry/day-chart`.
-   - **Cloud Session**: `server.js` also logs into Luxpowertek Cloud (`https://eu.luxpowertek.com`) on startup using `.env` credentials (`LUX_ACCOUNT`, `LUX_PASSWORD`) to serve historical data and provide `/api/telemetry/live` fallback if the dongle is unreachable.
-   - **Multi-User & Cross-Origin Isolation**: Requests from external origins (e.g., `github.io`) without `x-lux-cookie` receive `connected: false, hasEnvCredentials: false` on `/api/status` and `401` on `/api/telemetry/*`, requiring authentication. External authenticated requests for another user's inverter proxy directly to Luxpower Cloud without accessing the owner's dongle; external requests matching the owner's inverter SN only access the dongle after verifying the cookie against Luxpower Cloud.
-   - **Important**: Docker Compose does not reload `.env` on simple `restart`. If `.env` changes, recreate the container:
-     ```bash
-     docker compose down && docker compose up -d --build
-     ```
-
-2. **Serverless / Failover Mode (`client/src/utils/config.js` + `cloudflare-worker/worker.js`)**:
-   - `apiFetch()` applies a `5000ms` `AbortController` timeout on the primary API URL and automatically fails over to `VITE_FALLBACK_API_URL` / `https://luxpower-proxy.kirill-talk.workers.dev/api` on network/timeout errors or `HTTP >= 500` responses (with a 60s cooldown).
-   - The Cloudflare Worker is stateless: `POST /api/auth/login` returns session cookies (`JSESSIONID`) and `defaultSerial`; the frontend stores credentials in `localStorage` and sends `x-lux-cookie`, `x-lux-serial`, and optional `x-lux-server`.
+1. **Порядок чтения**: таблица маршрутизации ниже или `grep` по символу → точечный `read(offset, limit)` (60–150 строк). Сначала карта `docs/ai-codebase-map.md` для незнакомой подсистемы, не чтение репозитория целиком.
+2. **Запреты**: не читать файлы целиком пачкой, не использовать `cat`/`head` через shell для обхода лимитов, не перечитывать уже прочитанные диапазоны в этой сессии.
+3. **Вывод проверок**: шумные команды (`gradle`, `vite build`, `npm install`, `docker build`) перенаправлять в лог-файл (`> /tmp/flux-check.log 2>&1`), в ответ выводить только exit code и `tail -n 30` (≤50 строк).
+4. **Subagents и веб-инструменты выключены по умолчанию**: в `opencode.jsonc` стоит `"effect": "ask"` для `subagent`, `websearch`, `webfetch`. Не пытаться вызывать их без реальной необходимости (незнакомая подсистема, которую не закрывает grep, либо внешние API/доки). Если субагент запущен (с согласия пользователя): он возвращает **только `путь:строка` и вывод ≤ 10 строк**, не вставляет дампы кода и не порождает других субагентов (уже закреплено в `opencode.jsonc`).
+5. Независимые проверки/записи выполнять одним параллельным блоком. Подробнее: `docs/token-workflow.md`.
 
 ---
 
-## 📊 Core Features & Domain Rules
+## Маршрутизация задач («задача → первые файлы → первый тест»)
 
-- **Power Flow Schematic**:
-  - Live animated power flow: Solar PV, Grid, Inverter, Battery, Home Consumption.
-  - Colors: Consumption = Amber (`#f59e0b`), Battery Charge = Emerald (`#10b981`), Battery Discharge / Grid Import = Rose (`#f43f5e`), Inverter = Purple (`#a855f7`).
-- **Dynamic Battery Health (`calculateBatteryHealth` in `client/src/utils/energyMath.js`)**:
-  - For the owner's dual-module pack (when dongle telemetry is active and `bmsCycleCnt` is `0`), computes per-module cycles and SOH (`B1` / `B2` tooltip on the battery card title).
-  - For other users or cloud-only fallback, computes generic LiFePO4 pack cycles (`bmsCycleCnt` or `eDisChgAll / packKwh`) and SOH dynamically.
-- **Power Source Uptime & Battery Autonomy**:
-  - Ticking timer tracking continuous time on battery vs on grid.
-  - Estimated autonomy dynamically calculated based on discharge rate since grid disconnection.
-- **Languages**: Dual-language support (English `en` and Ukrainian `ua`).
-- **Telemetry Endpoints**:
-  - `/api/status`: Connection state, `dataSource` (`dongle` | `cloud`), and dongle sync status (never exposes LAN IP/dongle SN).
-  - `/api/telemetry/live`: Real-time inverter snapshot (dongle primary -> cloud fallback), polled every 15s on the frontend.
-  - `/api/telemetry/day-chart`: 24-hour balance profile (cloud + newer dongle points for today).
-  - `/api/telemetry/table`: Historical parameter logs (cloud + newer dongle rows for today).
+| Задача | Первые файлы (grep → точечный read) | Первый тест / проверка |
+| :--- | :--- | :--- |
+| Источник live (донгл / туннель / облако) | `server/services/liveAggregator.js`, `homeRelayClient.js` | `node --test tests/auth/publicAccess.test.js` |
+| Протокол донгла, CRC, масштаб регистров | `src/api/dongle/packetCodec.js`, `registerDecoder.js`, `dongleMappers.js` | `node --test tests/dongle/packetCodec.test.js tests/dongle/dongleMappers.test.js` |
+| Таймер работы на сети/АКБ (не сбрасывается 00:00) | `server/services/sourceStateService.js`, `sourceStateSeed.js`, `server/repos/sourceStateRepo.js` | `node --test tests/services/sourceStateService.test.js` |
+| SQLite схема / запись срезов / retention | `server/storage/db.js`, `server/repos/samplesWriteRepo.js`, `samplesReadRepo.js` | `node --test tests/services/sourceStateService.test.js` |
+| Доступ без логина / утечки полей / сессии | `server/auth/serializers.js`, `sessions.js`, `permissions.js` | `node --test tests/auth/publicAccess.test.js` |
+| История (облако + SQLite), CSV | `server/services/historyService.js`, `cloudAdapters.js`, `csvExport.js` | `node --test tests/auth/publicAccess.test.js` |
+| Периоды `1D/7D/30D`, бакеты, стоимость `₴`, просадки | `server/services/seriesCalculator.js`, `shared/energy/energyIntegrate.js`, `gridQuality.js` | `node --test tests/services/seriesCalculator.test.js` |
+| КПД `85.5%`, потери, `6.12 kWh`, баланс Вт | `shared/energy/seriesParse.js`, `shared/liveModel.js` | `node --test tests/dongle/dongleMappers.test.js` |
+| График отключений (`on/off/maybe`), `Next in` | `shared/schedule/logic.js`, `parsers.js`, `view.js`, `server/services/scheduleService.js` | `node --test tests/schedule/logic.test.js` |
+| Overview кольца, режимы заряд/разряд/BYPASS/EPS | `client/src/features/overview/OverviewPage.jsx`, `hooks/useOverviewModel.js`, `components/InverterRingHero.jsx` | `npm --prefix client run build` |
+| Consumption эквалайзер, тултип, KPI | `client/src/features/consumption/ConsumptionPage.jsx`, `components/EnergyPulseDesktop.jsx` | `npm --prefix client run build` |
+| Uptime таймлайн, журнал переключений | `client/src/features/uptime/UptimePage.jsx`, `components/PowerSourceTimeline.jsx` | `npm --prefix client run build` |
+| Diagnostics: SOH B1–B3, напряжение, температуры | `client/src/features/diagnostics/DiagnosticsPage.jsx`, `shared/energy/batteryHealth.js` | `npm --prefix client run build` |
+| Logs: 90/22 регистра, поиск по имени, CSV UI | `shared/params/paramMeta.js`, `client/src/features/logs/LogsPage.jsx`, `components/ParamGroups.jsx` | `npm run check-sizes && npm --prefix client run build` |
+| Будущая страница графика отключений `#/schedule` | `client/src/config/features.js`, `client/src/features/schedule/SchedulePage.jsx`, `client/src/shared/hooks/useFluxQueries.js` | `npm --prefix client run build` |
+| PWA манифест / Service Worker / офлайн кэш | `client/vite.config.js`, `client/src/shared/api/client.js` | `npm --prefix client run build` |
+| Виджет: разметка, цвета, полоса суток | `android/app/src/main/java/com/flux/app/WidgetRenderer.kt`, `WidgetStripBitmap.kt`, `WidgetIntents.kt` | `./gradlew testDebugUnitTest` (в `android/`, с JAVA_HOME выше) |
+| TWA запуск и тапы виджета | `android/app/src/main/java/com/flux/app/MainActivity.kt`, `twa/TwaLauncher.kt` | `testDebugUnitTest assembleRelease` |
 
----
-
-## 🛠 Commands Reference
-
-- **Run Dev Frontend**: `cd client && npm run dev`
-- **Build Frontend**: `cd client && npm run build`
-- **Run Backend Locally**: `npm run dev`
-- **Manage Docker**: `docker compose down && docker compose up -d --build`
-- **View Docker Logs**: `docker compose logs -f app`
-
----
-
-## 🚀 Mandatory Post-Task Deployment & Sync Rule
-
-After completing **any** code, UI, or configuration changes in this repository (unless the user explicitly asks not to deploy/commit):
-1. **Verify**: Run build/tests (e.g., `./node_modules/.bin/vite build` in `client/`).
-2. **Update Git**: Stage only the relevant modified files, commit with a descriptive conventional commit message, and push to `origin main` (`git push origin main`).
-3. **Rebuild Docker Container**: Recreate and restart the self-hosted container so the live dev server reflects the changes:
-   ```bash
-   docker compose down && docker compose up -d --build
-   ```
-4. **Trigger GitHub Pages**: Pushing to `main` automatically triggers `.github/workflows/deploy.yml` (`Deploy to GitHub Pages`) to rebuild and publish the static SPA to `https://kirill-talk.github.io/luxpower-data-visualizer/`. Verify the push succeeded (and re-trigger `workflow_dispatch` if needed) so the live site is updated.
+Подробная карта подсистем: `docs/ai-codebase-map.md`. Runbook деплоя и настройки туннелей: `docs/deploy-runbook.md`.
