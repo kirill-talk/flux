@@ -9,7 +9,7 @@ data class WidgetPalette(
     val textSecondary: Int,
     val trackColor: Int,
     val dividerColor: Int,
-    val cardRadiusDp: Float = 20f
+    val cardRadiusDp: Float = 15f
 )
 
 object WidgetPaletteResolver {
@@ -21,6 +21,6 @@ object WidgetPaletteResolver {
             textSecondary = Color.parseColor("#2E3D4D"),
             trackColor = Color.parseColor("#BFC9D2"),
             dividerColor = Color.parseColor("#2E1B2633"),
-            cardRadiusDp = 20f
+            cardRadiusDp = 15f
         )
 }

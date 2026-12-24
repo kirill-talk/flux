@@ -131,9 +131,10 @@ object WidgetRenderer {
 
         val opts = manager.getAppWidgetOptions(appWidgetIds.first())
         val widgetWidthDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 330).takeIf { it > 0 } ?: 330
+        val insetDp = 1f / context.resources.displayMetrics.density
         val stripBitmap = try {
             WidgetStripBitmap.create(
-                schedule, nowMinute, emergency, stale, palette.trackColor, palette.cardRadiusDp, widgetWidthDp.toFloat()
+                schedule, nowMinute, emergency, stale, palette.trackColor, palette.cardRadiusDp, widgetWidthDp.toFloat(), insetDp
             )
         } catch (_: Exception) {
             Bitmap.createBitmap(1080, 36, Bitmap.Config.ARGB_8888).apply { eraseColor(palette.trackColor) }

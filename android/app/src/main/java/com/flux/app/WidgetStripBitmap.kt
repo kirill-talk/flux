@@ -10,10 +10,10 @@ import com.flux.app.domain.ScheduleSnapshot
 import com.flux.app.domain.SlotStatus
 
 /**
- * Full-bleed 24h schedule strip pinned flush to the bottom and side edges of the widget card.
- * Bottom corners are clipped with an elliptical path in bitmap coordinates that maps under
- * fitXY to an exact circle of cardRadiusDp on screen (no overhang outside rounded corners).
- * View height is 8dp: bar occupies bottom 6dp, marker protrudes 2dp above the bar to bottom edge.
+ * Full-bleed 24h schedule strip inset by insetPx (1px) from card edges with no gaps between slots.
+ * Bottom corners are clipped to be concentric with the card's bottom rounded corners (radius 15dp)
+ * so the 1px gap stays even around the curve. View height is 8dp: bar occupies bottom 6dp,
+ * now-marker protrudes 2dp above the bar down to the strip's bottom edge.
  */
 object WidgetStripBitmap {
     private const val W = 1200
@@ -21,7 +21,6 @@ object WidgetStripBitmap {
     private const val SEG_TOP = 20f
     private const val SEG_BOTTOM = H.toFloat()
     private const val VIEW_HEIGHT_DP = 8f
-    private const val GAP_PX = 12f
 
     fun create(
         schedule: ScheduleSnapshot?,
@@ -29,19 +28,24 @@ object WidgetStripBitmap {
         emergency: Boolean,
         dimmed: Boolean,
         trackColor: Int,
-        cardRadiusDp: Float = 20f,
-        widgetWidthDp: Float = 330f
+        cardRadiusDp: Float = 15f,
+        widgetWidthDp: Float = 330f,
+        insetDp: Float = 0.33f
     ): Bitmap {
         val bitmap = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
-        // Clip only bottom corners to exact card radius; top edge stays open for the protruding now-marker.
-        val sx = widgetWidthDp.coerceAtLeast(120f) / W
-        val sy = VIEW_HEIGHT_DP / H
-        val rxBmp = cardRadiusDp / sx
-        val ryBmp = cardRadiusDp / sy
+        val sx = widgetWidthDp.coerceAtLeast(120f) / W // dp per bitmap px horizontally inside View width
+        val sy = VIEW_HEIGHT_DP / H // dp per bitmap px vertically
+        val rDp = cardRadiusDp.coerceAtMost(widgetWidthDp / 4f)
+        val rxBmp = rDp / sx
+        val ryBmp = rDp / sy
+        val cxLeft = (rDp - insetDp) / sx
+        val cxRight = W - (rDp - insetDp) / sx
+        val bottomY = H + insetDp / sy
+
         val clipPath = Path().apply {
-            addRoundRect(RectF(0f, -1000f, W.toFloat(), H.toFloat()), rxBmp, ryBmp, Path.Direction.CW)
+            addRoundRect(RectF(cxLeft - rxBmp, -1000f, cxRight + rxBmp, bottomY), rxBmp, ryBmp, Path.Direction.CW)
         }
         canvas.save()
         canvas.clipPath(clipPath)
@@ -58,7 +62,7 @@ object WidgetStripBitmap {
         } else if (schedule != null && schedule.today.isNotEmpty()) {
             val slots = ScheduleLogic.merged(schedule.today)
             val pxPerMin = W / 1440f
-            for ((idx, slot) in slots.withIndex()) {
+            for (slot in slots) {
                 paint.color = when (slot.status) {
                     SlotStatus.ON -> onColor
                     SlotStatus.OFF -> offColor
@@ -67,9 +71,8 @@ object WidgetStripBitmap {
                 paint.alpha = if (dimmed) 110 else 255
                 val left = (slot.startMin * pxPerMin).coerceIn(0f, W.toFloat())
                 val right = (slot.endMin.coerceAtMost(1440) * pxPerMin).coerceIn(0f, W.toFloat())
-                val drawRight = if (idx == slots.lastIndex) W.toFloat() else (right - GAP_PX).coerceAtLeast(left + 6f)
-                if (drawRight - left > 2f) {
-                    canvas.drawRect(left, SEG_TOP, drawRight, SEG_BOTTOM, paint)
+                if (right - left > 1f) {
+                    canvas.drawRect(left, SEG_TOP, right, SEG_BOTTOM, paint)
                 }
             }
         } else {
@@ -81,8 +84,8 @@ object WidgetStripBitmap {
         if (!dimmed) {
             paint.color = android.graphics.Color.parseColor("#1B2633")
             paint.alpha = 255
-            val x = (nowMinute.coerceIn(0, 1440) * (W / 1440f)).coerceIn(6f, W - 6f)
-            canvas.drawRect(x - 3.5f, 0f, x + 3.5f, H.toFloat(), paint)
+            val x = (nowMinute.coerceIn(0, 1440) * (W / 1440f)).coerceIn(5f, W - 5f)
+            canvas.drawRect(x - 3f, 0f, x + 3f, H.toFloat(), paint)
         }
 
         canvas.restore()
