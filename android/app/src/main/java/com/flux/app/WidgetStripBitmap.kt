@@ -10,14 +10,17 @@ import com.flux.app.domain.ScheduleSnapshot
 import com.flux.app.domain.SlotStatus
 
 /**
- * Gapless 24h schedule strip with clean margins from card edges (5dp sides, 4dp bottom)
- * so it always sits fully inside the rounded 15dp card outline. Ends of the strip
- * have a soft 2dp corner radius; contiguous slots are drawn flush with no gaps.
+ * Gapless 24h schedule strip with 1dp inset from card edges and bottom corners rounded
+ * concentrically to the card's 15dp radius (same center, radius R - inset), with a small
+ * inward safety offset so minor differences between AppWidget options width and the real
+ * laid-out View width never push pixels outside the card curve.
  */
 object WidgetStripBitmap {
     private const val W = 1200
     private const val H = 60
-    private const val STRIP_RADIUS_DP = 2f
+    private const val VIEW_HEIGHT_DP = 6f
+    private const val INSET_DP = 1f
+    private const val SAFETY_DP = 0.9f
 
     fun create(
         schedule: ScheduleSnapshot?,
@@ -26,19 +29,24 @@ object WidgetStripBitmap {
         dimmed: Boolean,
         trackColor: Int,
         cardRadiusDp: Float = 15f,
-        widgetWidthDp: Float = 330f,
-        insetDp: Float = 0.33f
+        widgetWidthDp: Float = 320f,
+        insetDp: Float = INSET_DP
     ): Bitmap {
         val bitmap = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
-        @Suppress("UNUSED_VARIABLE") val unusedCard = cardRadiusDp
-        @Suppress("UNUSED_VARIABLE") val unusedInset = insetDp
+        val sx = (widgetWidthDp - 2f * insetDp).coerceAtLeast(80f) / W // dp per bitmap px horizontally
+        val sy = VIEW_HEIGHT_DP / H // dp per bitmap px vertically
+        val rDraw = (cardRadiusDp - insetDp).coerceAtLeast(4f)
+        val rx = rDraw / sx
+        val ry = rDraw / sy
 
-        val rx = STRIP_RADIUS_DP * (W / widgetWidthDp.coerceAtLeast(120f))
-        val ry = STRIP_RADIUS_DP * (H / 6f)
+        val cxLeft = (cardRadiusDp - insetDp + SAFETY_DP) / sx
+        val cxRight = W - cxLeft
+        val cyCenter = H - (cardRadiusDp - insetDp) / sy
+
         val clipPath = Path().apply {
-            addRoundRect(RectF(0f, 0f, W.toFloat(), H.toFloat()), rx, ry, Path.Direction.CW)
+            addRoundRect(RectF(cxLeft - rx, -1000f, cxRight + rx, cyCenter + ry), rx, ry, Path.Direction.CW)
         }
         canvas.save()
         canvas.clipPath(clipPath)

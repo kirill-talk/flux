@@ -130,8 +130,8 @@ object WidgetRenderer {
         }
 
         val opts = manager.getAppWidgetOptions(appWidgetIds.first())
-        val widgetWidthDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 330).takeIf { it > 0 } ?: 330
-        val insetDp = 1f / context.resources.displayMetrics.density
+        val widgetWidthDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 320).takeIf { it > 0 } ?: 320
+        val insetDp = 1f // 1dp View margin matches INSET_DP
         val stripBitmap = try {
             WidgetStripBitmap.create(
                 schedule, nowMinute, emergency, stale, palette.trackColor, palette.cardRadiusDp, widgetWidthDp.toFloat(), insetDp
