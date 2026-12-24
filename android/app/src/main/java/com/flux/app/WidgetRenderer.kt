@@ -58,7 +58,7 @@ object WidgetRenderer {
         val socText: CharSequence = SpannableString(socRaw).apply {
             val pctIdx = socRaw.lastIndexOf('%')
             if (pctIdx >= 0) {
-                setSpan(RelativeSizeSpan(0.72f), pctIdx, pctIdx + 1, SpannableString.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(RelativeSizeSpan(0.66f), pctIdx, pctIdx + 1, SpannableString.SPAN_EXCLUSIVE_EXCLUSIVE)
                 setSpan(StyleSpan(Typeface.NORMAL), pctIdx, pctIdx + 1, SpannableString.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
         }
@@ -129,8 +129,12 @@ object WidgetRenderer {
             AppStore.getLastHomeLoadW(context)?.let { append(" · Дім $it Вт") }
         }
 
+        val opts = manager.getAppWidgetOptions(appWidgetIds.first())
+        val widgetWidthDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 330).takeIf { it > 0 } ?: 330
         val stripBitmap = try {
-            WidgetStripBitmap.create(schedule, nowMinute, emergency, stale, palette.trackColor)
+            WidgetStripBitmap.create(
+                schedule, nowMinute, emergency, stale, palette.trackColor, palette.cardRadiusDp, widgetWidthDp.toFloat()
+            )
         } catch (_: Exception) {
             Bitmap.createBitmap(1080, 36, Bitmap.Config.ARGB_8888).apply { eraseColor(palette.trackColor) }
         }
@@ -157,7 +161,6 @@ object WidgetRenderer {
                 setTextColor(R.id.widget_flux_status, palette.textPrimary)
                 setTextViewText(R.id.widget_flux_time, timeText)
                 setTextColor(R.id.widget_flux_time, palette.textSecondary)
-                setTextColor(R.id.widget_flux_btn_refresh, palette.textSecondary)
                 setTextViewText(R.id.widget_flux_end, endLine)
                 setTextColor(R.id.widget_flux_end, palette.textPrimary)
                 setImageViewBitmap(R.id.widget_flux_strip, stripBitmap)
