@@ -6,7 +6,7 @@ client/dist/
 .env.*
 !.env.example
 .DS_Store
-data/
+/data/
 downloads/
 android/keystore.properties
 android/local.properties
