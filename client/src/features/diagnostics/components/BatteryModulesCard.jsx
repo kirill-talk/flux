@@ -1,7 +1,9 @@
 import React from 'react';
 import { X, Battery } from 'lucide-react';
+import { useFluxStore } from '../../../app/FluxContext.jsx';
 
 export default function BatteryModulesCard({ health, onClose, inline = false }) {
+  const { t } = useFluxStore();
   if (!health) return null;
   const modules = health.modules || [];
   return (
@@ -13,15 +15,15 @@ export default function BatteryModulesCard({ health, onClose, inline = false }) 
 
       <div className="grid grid-cols-3 gap-2 pb-4 border-b border-white/10">
         <div>
-          <div className="micro-label text-[9px]">Avg SOH</div>
+          <div className="micro-label text-[9px]">{t('diag.avgSoh')}</div>
           <div className="text-[20px] font-medium text-sage tabular mt-0.5">{health.avgSoh}%</div>
         </div>
         <div>
-          <div className="micro-label text-[9px]">Avg Cyc</div>
+          <div className="micro-label text-[9px]">{t('diag.avgCycles')}</div>
           <div className="text-[20px] font-medium text-on-surface tabular mt-0.5">{health.avgCycles}</div>
         </div>
         <div>
-          <div className="micro-label text-[9px]">Dischg</div>
+          <div className="micro-label text-[9px]">{t('diag.dischKwh')}</div>
           <div className="text-[20px] font-medium text-on-surface tabular mt-0.5">{Math.round(health.totalDisChgKwh || 0)} <span className="text-xs text-on-variant">kWh</span></div>
         </div>
       </div>
@@ -43,7 +45,7 @@ export default function BatteryModulesCard({ health, onClose, inline = false }) 
                 <div className="h-full rounded-full" style={{ width: `${Math.min(100, Number(m.soh))}%`, background: barColor }} />
               </div>
               <div className="flex justify-between text-[11px] font-mono text-on-variant mt-1 tabular">
-                <span>{m.cycles} cycles</span><span>{m.kwh} kWh</span>
+                <span>{m.cycles} {t('diag.cyclesWord')}</span><span>{m.kwh} kWh</span>
               </div>
             </div>
           );

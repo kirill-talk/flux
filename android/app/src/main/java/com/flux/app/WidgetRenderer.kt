@@ -57,11 +57,11 @@ object WidgetRenderer {
             soc < 0 -> { etaText = ""; etaColor = palette.textSecondary }
             stale -> { etaText = "Дані старі"; etaColor = palette.textSecondary }
             state == BatteryState.CHARGING -> {
-                etaText = if (soc >= config.targetSoc) "Заряджено" else if (etaSeconds >= 0) "~${BatteryEtaCalculator.formatDurationCompact(etaSeconds)}" else "Зарядка"
+                etaText = if (soc >= config.targetSoc) "Заряджено" else if (etaSeconds >= 0) BatteryEtaCalculator.formatDurationCompact(etaSeconds) else "Зарядка"
                 etaColor = Color.parseColor("#2E9E77")
             }
             state == BatteryState.DISCHARGING -> {
-                etaText = if (etaSeconds >= 0) "~${BatteryEtaCalculator.formatDurationCompact(etaSeconds)}" else "Розряд"
+                etaText = if (etaSeconds >= 0) BatteryEtaCalculator.formatDurationCompact(etaSeconds) else "Розряд"
                 etaColor = palette.textPrimary
             }
             else -> {
@@ -148,7 +148,8 @@ object WidgetRenderer {
                 setTextColor(R.id.widget_flux_time, palette.textSecondary)
                 setTextColor(R.id.widget_flux_btn_refresh, palette.textSecondary)
                 setTextViewText(R.id.widget_flux_end, endLine)
-                setTextColor(R.id.widget_flux_end, if (endLine.startsWith("Увімк")) Color.parseColor("#2E9E77") else palette.textSecondary)
+                val darkBg = palette.bgRes == R.drawable.widget_flux_bg_dark
+                setTextColor(R.id.widget_flux_end, if (endLine.startsWith("Увімк")) Color.parseColor(if (darkBg) "#7BB8D4" else "#2A6B8A") else palette.textSecondary)
                 setImageViewBitmap(R.id.widget_flux_strip, stripBitmap)
 
                 if (isBig) {

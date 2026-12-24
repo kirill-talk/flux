@@ -5,7 +5,9 @@ const SEG_COLORS = { on: '#7CC6B2', off: '#D98276', maybe: '#E2C285' };
 
 export default function OutageScheduleWidget({ schedule, className = '' }) {
   const { t } = useFluxStore();
-  const headline = schedule?.headline || (schedule === null ? 'Schedule unavailable' : '…');
+  let headline = schedule?.headline || (schedule === null ? t('common.loading') : '…');
+  if (/no more outages/i.test(headline)) headline = t('hero.noMoreOutages');
+  else if (/next outage/i.test(headline)) headline = headline.replace(/next outage/i, t('hero.nextOutage'));
 
   return (
     <div className={className}>

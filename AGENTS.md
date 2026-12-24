@@ -80,6 +80,6 @@
 | Будущая страница графика отключений `#/schedule` | `client/src/config/features.js`, `client/src/features/schedule/SchedulePage.jsx`, `client/src/shared/hooks/useFluxQueries.js` | `npm --prefix client run build` |
 | PWA манифест / Service Worker / офлайн кэш | `client/vite.config.js`, `client/src/shared/api/client.js` | `npm --prefix client run build` |
 | Виджет: разметка, цвета, полоса суток | `android/app/src/main/java/com/flux/app/WidgetRenderer.kt`, `WidgetStripBitmap.kt`, `WidgetIntents.kt` | `./gradlew testDebugUnitTest` (в `android/`, с JAVA_HOME выше) |
-| TWA запуск и тапы виджета | `android/app/src/main/java/com/flux/app/MainActivity.kt`, `twa/TwaLauncher.kt` | `testDebugUnitTest assembleRelease` |
+| Запуск приложения (WebView PWA) и тапы виджета | `android/app/src/main/java/com/flux/app/MainActivity.kt`, `WidgetIntents.kt` | `testDebugUnitTest assembleRelease` |
 
 Подробная карта подсистем: `docs/ai-codebase-map.md`. Runbook деплоя и настройки туннелей: `docs/deploy-runbook.md`.

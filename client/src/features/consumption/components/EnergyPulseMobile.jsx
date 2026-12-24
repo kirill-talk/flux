@@ -1,7 +1,9 @@
 import React from 'react';
 import ConsumptionTooltip from './ConsumptionTooltip.jsx';
+import { useFluxStore } from '../../../app/FluxContext.jsx';
 
 export default function EnergyPulseMobile({ data, selectedIdx, onSelect, windowLabel }) {
+  const { t } = useFluxStore();
   const buckets = data?.buckets || [];
   const maxSide = Math.max(500, ...buckets.filter((b) => b.hasData).map((b) => Math.max((b.gridW || 0) + (b.dischargeW || 0), (b.loadW || 0) + (b.chargeW || 0) + (b.invW || 0))));
   const stepH = buckets.length > 30 ? 7 : 14;
@@ -9,7 +11,7 @@ export default function EnergyPulseMobile({ data, selectedIdx, onSelect, windowL
   return (
     <div className="w-full">
       <div className="flex items-center justify-between mb-3">
-        <span className="micro-label">Energy Balance</span>
+        <span className="micro-label">{t('hero.energyBalance')}</span>
         <span className="text-[10.5px] font-mono text-on-variant tabular">{windowLabel}</span>
       </div>
 
@@ -31,7 +33,7 @@ export default function EnergyPulseMobile({ data, selectedIdx, onSelect, windowL
               </span>
               <div className="flex-1 flex items-center relative h-full px-10">
                 {/* Left half = supply (Grid blue + Disch coral) */}
-                <div className="absolute left-1/2 -translate-x-full h-[6px] flex justify-end" style={{ width: `${leftPct}%` }}>
+                <div className="absolute left-1/2 -translate-x-full h-[6px] rounded-[2px] overflow-hidden flex justify-end" style={{ width: `${leftPct}%` }}>
                   {b.hasData && (
                     <>
                       <div className="h-full bg-ice/80" style={{ flexGrow: b.gridW || 0 }} />
@@ -41,7 +43,7 @@ export default function EnergyPulseMobile({ data, selectedIdx, onSelect, windowL
                 </div>
                 {active && <span className="absolute left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-champagne shadow-[0_0_6px_#E2C285]" />}
                 {/* Right half = outflow (Load champagne + Charge sage) */}
-                <div className="absolute left-1/2 h-[6px] flex" style={{ width: `${rightPct}%` }}>
+                <div className="absolute left-1/2 h-[6px] rounded-[2px] overflow-hidden flex" style={{ width: `${rightPct}%` }}>
                   {b.hasData && (
                     <>
                       <div className="h-full bg-champagne/85" style={{ flexGrow: b.loadW || 0 }} />
@@ -62,8 +64,8 @@ export default function EnergyPulseMobile({ data, selectedIdx, onSelect, windowL
       )}
 
       <div className="flex flex-wrap justify-center gap-3 text-[10px] font-mono text-on-variant mt-4">
-        <Legend dot="bg-ice" label="Grid" /><Legend dot="bg-coral" label="Disch" />
-        <Legend dot="bg-champagne" label="Load" /><Legend dot="bg-sage" label="Chg" />
+        <Legend dot="bg-ice" label={t('metric.grid')} /><Legend dot="bg-coral" label={t('metric.disch')} />
+        <Legend dot="bg-champagne" label={t('metric.load')} /><Legend dot="bg-sage" label={t('metric.chg')} />
       </div>
     </div>
   );

@@ -13,7 +13,7 @@ import { fmtDateHuman, fmtInt, timeHM } from '../../shared/utils/format.js';
 import { downloadCsvFile } from '../../shared/api/client.js';
 import { PARAM_META, formatParamValue, searchParamMeta } from '../../../../shared/params/paramMeta.js';
 
-const ROWS_PER_PAGE = 10;
+const ROWS_PER_PAGE = 14;
 
 export default function LogsPage() {
   const { isAuthenticated, session, t, lang } = useFluxStore();
@@ -77,7 +77,7 @@ export default function LogsPage() {
   }
 
   return (
-    <div className="flex-1 flex flex-col w-full max-w-[1480px] mx-auto px-4 lg:px-9 py-3 lg:py-5 gap-3 lg:gap-4">
+    <div className="flex-1 flex flex-col w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-9 2xl:px-14 py-3 lg:py-5 gap-3 lg:gap-4 min-h-[calc(100dvh-54px)] lg:min-h-0">
       {/* Desktop toolbar */}
       <div className="hidden lg:flex items-center justify-between gap-4 flex-wrap">
         {dateNav()}
@@ -110,40 +110,46 @@ export default function LogsPage() {
         </div>
         <label className="mt-3 flex items-center gap-2 border-b border-white/10 py-2">
           <Search size={14} className="text-on-variant" />
-          <input type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Search ${PARAM_META.length} parameters...`} className="bg-transparent outline-none text-xs text-on-surface placeholder:text-on-variant/60 w-full" />
+          <input type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`${t('logs.searchPrefix')} ${PARAM_META.length}...`} className="bg-transparent outline-none text-xs text-on-surface placeholder:text-on-variant/60 w-full" />
         </label>
       </div>
 
       {q.isLoading && <div className="text-xs font-mono text-on-variant py-1">{t('common.loading')}</div>}
 
-      {/* Desktop content */}
-      <div className="hidden lg:block flex-1 min-h-0">
+      {/* Desktop content — stretches full remaining viewport height */}
+      <div className="hidden lg:flex lg:flex-col flex-1 min-h-0">
         {viewMode === 'stream' ? (
-          <div className="grid grid-cols-12 gap-8 flex-1">
-            <div className="col-span-7 flex flex-col">
-              <div className="flex items-center justify-between mb-2">
-                <span className="micro-label">Telemetry Stream</span>
-                <span className="text-[11px] font-mono text-on-variant">Showing {startIdx}–{endIdx} of {total}</span>
+          <div className="grid grid-cols-12 gap-8 flex-1 min-h-0">
+            <div className="col-span-7 flex flex-col min-h-0">
+              <div className="flex items-center justify-between mb-2 shrink-0">
+                <span className="micro-label">{t('logs.telemetryStream')}</span>
+                <span className="text-[11px] font-label text-on-variant tabular">{t('logs.showing')} {startIdx}–{endIdx} {t('uptime.of')} {total}</span>
               </div>
-              <StreamTable rows={rows} selectedTime={selectedRecord?.time} onSelect={(r) => setSelectedTime(r.time)} />
-              <Pagination page={page} pages={pages} onPage={setPage} />
+              <div className="flex-1 min-h-0 flex flex-col">
+                <StreamTable rows={rows} selectedTime={selectedRecord?.time} onSelect={(r) => setSelectedTime(r.time)} />
+              </div>
+              <div className="shrink-0 mt-auto"><Pagination page={page} pages={pages} onPage={setPage} /></div>
             </div>
-            <div className="col-span-5 border-l border-white/10 pl-8">
+            <div className="col-span-5 border-l border-white/10 pl-8 h-full overflow-hidden flex flex-col">
               <RecordInspector
                 record={selectedRecord} query={query} allExpanded={allExpanded}
                 onToggleAll={() => setAllExpanded((v) => !v)}
               />
             </div>
           </div>
-        ) : <LogsTableView rows={rows} />}
-        {viewMode === 'table' && <Pagination page={page} pages={pages} onPage={setPage} />}
+        ) : (
+          <div className="flex-1 min-h-0 flex flex-col">
+            <LogsTableView rows={rows} />
+            <div className="mt-auto"><Pagination page={page} pages={pages} onPage={setPage} /></div>
+          </div>
+        )}
       </div>
 
       {/* Mobile list */}
       <div className="lg:hidden flex-1 flex flex-col">
         {query.trim() ? (
           <div className="flex flex-col divide-y divide-white/[0.06]">
-            <div className="text-[10px] font-mono text-on-variant py-2">Matching parameters by name</div>
+            <div className="text-[10px] font-label text-on-variant py-2">{t('logs.matching')}</div>
             {searchParamMeta(query).slice(0, 40).map((meta) => (
               <button
                 key={meta.key}
@@ -166,7 +172,7 @@ export default function LogsPage() {
                     <div className="flex items-center gap-2 text-[12.5px] font-mono font-medium text-on-surface">
                       <span>{timeHM(r.time)}</span>
                       <span className={`w-1.5 h-1.5 rounded-full ${bat ? 'bg-champagne' : 'bg-muted'}`} />
-                      <span className={bat ? 'text-champagne font-sans text-xs' : 'text-on-variant font-sans text-xs'}>{rowModeLabel(r)}</span>
+                      <span className={bat ? 'text-champagne font-sans text-xs' : 'text-on-variant font-sans text-xs'}>{rowModeLabel(r, lang)}</span>
                     </div>
                     <span className="text-xs font-mono text-on-surface tabular">{r.pLoad || 0} W <span className="text-on-variant ml-0.5">›</span></span>
                   </div>
@@ -185,9 +191,10 @@ export default function LogsPage() {
 }
 
 function Pagination({ page, pages, onPage, centered = false }) {
+  const { t } = useFluxStore();
   return (
-    <div className={`mt-3 pt-3 border-t border-white/[0.06] flex items-center gap-4 text-[11px] font-mono text-on-variant ${centered ? 'justify-center' : 'justify-between'}`}>
-      <span>Page {page} of {pages}</span>
+    <div className={`mt-2 pt-2.5 border-t border-white/[0.06] flex items-center gap-4 text-[11px] font-label text-on-variant ${centered ? 'justify-center' : 'justify-between'}`}>
+      <span>{t('uptime.page')} {page} {t('uptime.of')} {pages}</span>
       <div className="flex items-center gap-3">
         <button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => onPage((p) => p - 1)} className="p-1 disabled:opacity-30 hover:text-on-surface"><ChevronLeft size={14} /></button>
         <button type="button" aria-label="Next page" disabled={page >= pages} onClick={() => onPage((p) => p + 1)} className="p-1 disabled:opacity-30 hover:text-on-surface"><ChevronRight size={14} /></button>

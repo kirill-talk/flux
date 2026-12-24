@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { PARAM_META } from '../../shared/params/paramMeta.js';
 import { DEFAULT_TARIFFS } from '../../shared/constants.js';
 import { calculateBatteryHealth } from '../../shared/energy/batteryHealth.js';
-import { buildConsumptionSeries, buildUptimeSeries, buildGridSeries, dayBoundsUtc } from '../services/seriesCalculator.js';
+import { buildConsumptionSeries, buildUptimeSeries, dayBoundsUtc } from '../services/seriesCalculator.js';
+import { buildOutputGridSeries, buildBmsChannelSeries, buildThermalChannelSeries } from '../services/channelSeries.js';
 import { buildCsv } from '../services/csvExport.js';
 import { parseLocalTimeToTs } from '../../shared/timeInfo.js';
 
@@ -71,7 +72,13 @@ export function createTelemetryRouter({ historyService, liveAggregator, sourceSt
           const latestRow = dongleClient.cachedResult?.tableRow || {};
           health = calculateBatteryHealth(latestRow, live, { dongleEnabled: dongleClient.isConfigured() });
         } catch { /* optional card */ }
-        return res.json({ ...buildGridSeries(points), batteryHealth: health });
+        return res.json({ ...buildOutputGridSeries(points), batteryHealth: health });
+      }
+      if (type === 'bms') {
+        return res.json({ series: buildBmsChannelSeries(points) });
+      }
+      if (type === 'thermal') {
+        return res.json({ series: buildThermalChannelSeries(points) });
       }
       return res.status(400).json({ error: 'Unsupported series type' });
     } catch {

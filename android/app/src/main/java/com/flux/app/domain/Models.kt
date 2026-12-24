@@ -53,7 +53,8 @@ data class RawTelemetry(
     val pToGridW: Int = -1,
     val precW: Int = -1,
     val pLoadW: Int? = null,
-    val batCapacityAh: Double? = null
+    val batCapacityAh: Double? = null,
+    val offlineSinceMs: Long? = null
 ) {
     /**
      * Home load: EPS load when on battery, otherwise grid-fed load

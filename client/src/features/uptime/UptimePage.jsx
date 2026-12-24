@@ -47,10 +47,10 @@ export default function UptimePage() {
   const remSec = pubLive.data?.estimatedRuntimeSec;
 
   return (
-    <div className="flex-1 flex flex-col w-full max-w-[1440px] mx-auto px-4 lg:px-9 py-3 lg:py-5 gap-4 lg:gap-6">
+    <div className="flex-1 flex flex-col w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-9 2xl:px-14 py-3 lg:py-5 gap-4 lg:gap-6">
       <PeriodControls
         date={date} onDateChange={setDate} periodMode={mode} onPeriodMode={setMode}
-        customRange={custom} onCustomRange={setCustom} rightText={mode === '1d' ? '24h Window' : `${range.from} – ${range.to}`} lang={lang}
+        customRange={custom} onCustomRange={setCustom} rightText={mode === '1d' ? t('uptime.24hWindow') : `${range.from} – ${range.to}`} lang={lang}
       />
 
       <div className="pt-1">
@@ -60,26 +60,26 @@ export default function UptimePage() {
       {/* KPI grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-5">
         <Kpi label={t('uptime.onGrid')}>
-          <Val accent="text-ice">{fmtShortDur(d.totalGridSec)}</Val>
-          <Sub>{d.gridSharePct ?? 0}% · Import {(d.totalGridImportKwh ?? 0).toFixed(1)} kWh</Sub>
+          <Val accent="text-ice">{fmtShortDur(d.totalGridSec, lang)}</Val>
+          <Sub>{d.gridSharePct ?? 0}% · {t('uptime.import')} {(d.totalGridImportKwh ?? 0).toFixed(1)} kWh</Sub>
         </Kpi>
         <Kpi label={t('uptime.onBattery')}>
-          <Val accent="text-champagne">{fmtShortDur(d.totalBatterySec)}</Val>
-          <Sub>{d.batterySharePct ?? 0}% · Discharge {(d.totalBatteryDischargeKwh ?? 0).toFixed(2)} kWh</Sub>
+          <Val accent="text-champagne">{fmtShortDur(d.totalBatterySec, lang)}</Val>
+          <Sub>{d.batterySharePct ?? 0}% · {t('uptime.dischargeLabel')} {(d.totalBatteryDischargeKwh ?? 0).toFixed(2)} kWh</Sub>
         </Kpi>
         <Kpi label={t('uptime.gridOutages')}>
-          <div className="flex items-baseline gap-2.5">
+          <div className="flex items-baseline gap-2.5 flex-wrap">
             <Val>{d.outagesCount ?? 0}</Val>
-            <span className="text-xs font-mono text-on-variant tabular">{d.significantOutagesCount ?? 0} ≥ 5m</span>
+            <span className="text-[12px] font-label text-on-variant/80 tabular">{d.significantOutagesCount ?? 0} ≥ 5m</span>
           </div>
-          <Sub>Longest: {fmtShortDur(d.longestBatterySec)}</Sub>
+          <Sub>{t('uptime.longest')}: {fmtShortDur(d.longestBatterySec, lang)}</Sub>
         </Kpi>
         <Kpi label={t('uptime.currentStreak')}>
           <Val accent={onBatStreak ? 'text-champagne' : ''}>{fmtHMS(streakSec)}</Val>
-          <div className="text-[11px] font-mono text-on-variant mt-1.5 flex items-center gap-1.5 tabular">
+          <div className="text-[11px] lg:text-[12px] font-label text-on-variant/80 mt-2 flex items-center gap-1.5 tabular flex-wrap">
             <span className={`w-1.5 h-1.5 rounded-full ${onBatStreak ? 'bg-champagne' : 'bg-ice'}`} />
             {onBatStreak ? t('uptime.onBattery') : t('uptime.onGrid')}
-            {onBatStreak && remSec ? ` · Rem. ${fmtDurationSmart(remSec, lang)}` : ''}
+            {onBatStreak && remSec ? ` · ${t('uptime.rem')} ${fmtDurationSmart(remSec, lang)}` : ''}
           </div>
         </Kpi>
       </div>
@@ -88,13 +88,13 @@ export default function UptimePage() {
       <div className="flex-1 flex flex-col mt-1">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           <div className="micro-label">
-            {t('uptime.switchingLog')} <span className="text-on-variant/70 ml-1 normal-case tracking-normal font-normal">{shown.length ? `${filtered.length} intervals` : ''}</span>
+            {t('uptime.switchingLog')} <span className="text-on-variant/70 ml-1.5 normal-case tracking-normal font-normal">{shown.length ? `${filtered.length} ${t('uptime.intervals')}` : ''}</span>
           </div>
           <div className="flex items-center gap-3 text-xs">
             <div className="flex items-center gap-3 text-on-variant">
               {['all', 'battery', 'grid'].map((k) => (
                 <button key={k} type="button" onClick={() => { setSrcFilter(k); setPage(1); }} className={srcFilter === k ? 'text-on-surface font-medium' : 'hover:text-on-surface'}>
-                  {k === 'all' ? t('uptime.all') : k === 'battery' ? 'Battery' : 'Grid'}
+                  {k === 'all' ? t('uptime.all') : k === 'battery' ? t('uptime.battery') : t('uptime.grid')}
                 </button>
               ))}
             </div>
@@ -113,13 +113,13 @@ export default function UptimePage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="text-[9.5px] tracking-wider uppercase text-on-variant/80 border-b border-white/10">
-                <th className="py-2 font-medium">Source</th><th className="py-2 font-medium">Interval</th><th className="py-2 font-medium">Duration</th>
-                <th className="py-2 font-medium">SOC Δ</th><th className="py-2 font-medium">Load (avg / max)</th><th className="py-2 font-medium text-right">Energy</th>
+                <th className="py-2 font-medium">{t('uptime.colSource')}</th><th className="py-2 font-medium">{t('uptime.colInterval')}</th><th className="py-2 font-medium">{t('uptime.colDuration')}</th>
+                <th className="py-2 font-medium">SOC Δ</th><th className="py-2 font-medium">{t('uptime.colLoad')}</th><th className="py-2 font-medium text-right">{t('uptime.colEnergy')}</th>
               </tr>
             </thead>
             <tbody className="text-[12px] font-mono tabular">
-              {shown.map((iv, i) => <DesktopRow key={`${iv.startTime}-${i}`} iv={iv} />)}
-              {!shown.length && <tr><td colSpan={6} className="py-6 text-center text-on-variant font-sans text-xs">No intervals match filter</td></tr>}
+              {shown.map((iv, i) => <DesktopRow key={`${iv.startTime}-${i}`} iv={iv} t={t} lang={lang} />)}
+              {!shown.length && <tr><td colSpan={6} className="py-6 text-center text-on-variant text-xs">{t('uptime.noIntervals')}</td></tr>}
             </tbody>
           </table>
         </div>
@@ -130,7 +130,7 @@ export default function UptimePage() {
               <div>
                 <div className="text-xs font-medium text-on-surface flex items-center gap-2">
                   <span className={`w-1.5 h-1.5 rounded-full ${iv.mode === 'battery' ? 'bg-champagne' : 'bg-ice'}`} />
-                  {iv.mode === 'battery' ? 'On Battery' : 'On Grid'}
+                  {iv.mode === 'battery' ? t('uptime.onBattery') : t('uptime.onGrid')}
                   <span className="text-on-variant font-mono font-normal text-[11px]">· {timeHM(iv.startTime)} – {timeHM(iv.endTime)}</span>
                 </div>
                 <div className="text-[11px] font-mono text-on-variant mt-1 tabular">
@@ -138,19 +138,19 @@ export default function UptimePage() {
                 </div>
               </div>
               <div className="text-right font-mono tabular">
-                <div className="text-xs text-on-surface">{fmtShortDur(iv.durationSec)}</div>
+                <div className="text-xs text-on-surface">{fmtShortDur(iv.durationSec, lang)}</div>
                 <div className={`text-[11px] mt-1 ${iv.mode === 'battery' ? 'text-champagne' : 'text-sage'}`}>
                   {iv.mode === 'battery' ? `-${iv.batteryDischargeKwh.toFixed(2)}` : `+${iv.gridImportKwh.toFixed(2)}`} kWh
                 </div>
               </div>
             </div>
           ))}
-          {!shown.length && <div className="py-6 text-center text-xs text-on-variant">No intervals match filter</div>}
+          {!shown.length && <div className="py-6 text-center text-xs text-on-variant">{t('uptime.noIntervals')}</div>}
         </div>
 
         {pages > 1 && (
           <div className="mt-3 flex items-center justify-end gap-3 text-[11px] font-mono text-on-variant">
-            <span>Page {safePage} of {pages}</span>
+            <span>{t('uptime.page')} {safePage} {t('uptime.of')} {pages}</span>
             <button type="button" disabled={safePage <= 1} onClick={() => setPage((p) => p - 1)} className="p-1 disabled:opacity-30"><ChevronLeft size={14} /></button>
             <button type="button" disabled={safePage >= pages} onClick={() => setPage((p) => p + 1)} className="p-1 disabled:opacity-30"><ChevronRight size={14} /></button>
           </div>
@@ -160,26 +160,24 @@ export default function UptimePage() {
   );
 }
 
-function DesktopRow({ iv }) {
-  const maxDur = Math.max(1, iv.durationSec);
+function DesktopRow({ iv, t, lang }) {
   const barW = Math.min(100, (iv.durationSec / (12 * 3600)) * 100);
-  void maxDur;
   return (
-    <tr className="border-b border-white/[0.05] hover:bg-white/[0.03] transition">
-      <td className="py-3 font-sans text-xs text-on-surface">
+    <tr className="border-b border-white/[0.05] hover:bg-white/[0.03] transition-colors duration-state-change">
+      <td className="py-3.5 font-label text-xs text-on-surface">
         <span className={`inline-block w-1.5 h-1.5 rounded-full mr-2 ${iv.mode === 'battery' ? 'bg-champagne' : 'bg-ice'}`} />
-        {iv.mode === 'battery' ? 'On Battery' : 'On Grid'}
+        {iv.mode === 'battery' ? t('uptime.onBattery') : t('uptime.onGrid')}
       </td>
-      <td className="py-3 text-on-variant">{timeHM(iv.startTime)} – {timeHM(iv.endTime)}</td>
-      <td className="py-3 text-on-surface">
-        {fmtShortDur(iv.durationSec)}
+      <td className="py-3.5 text-on-variant">{timeHM(iv.startTime)} – {timeHM(iv.endTime)}</td>
+      <td className="py-3.5 text-on-surface">
+        {fmtShortDur(iv.durationSec, lang)}
         <span className="inline-block align-middle ml-2 w-14 h-1 bg-white/5 rounded-full overflow-hidden">
-          <span className={`block h-full rounded-full ${iv.mode === 'battery' ? 'bg-champagne' : 'bg-ice'}`} style={{ width: `${Math.max(4, barW)}%` }} />
+          <span className={`block h-full rounded-full transition-all duration-500 ${iv.mode === 'battery' ? 'bg-champagne' : 'bg-ice'}`} style={{ width: `${Math.max(4, barW)}%` }} />
         </span>
       </td>
-      <td className="py-3 text-on-surface">{iv.startSoc}% → {iv.endSoc}% <span className={`ml-1 ${iv.socDelta >= 0 ? 'text-sage' : 'text-coral'}`}>{iv.socDelta >= 0 ? '+' : ''}{iv.socDelta}%</span></td>
-      <td className="py-3 text-on-variant">{iv.avgLoadW} / {iv.maxLoadW} W</td>
-      <td className="py-3 text-right text-on-surface">
+      <td className="py-3.5 text-on-surface">{iv.startSoc}% → {iv.endSoc}% <span className={`ml-1 ${iv.socDelta >= 0 ? 'text-sage' : 'text-coral'}`}>{iv.socDelta >= 0 ? '+' : ''}{iv.socDelta}%</span></td>
+      <td className="py-3.5 text-on-variant">{iv.avgLoadW} / {iv.maxLoadW} W</td>
+      <td className="py-3.5 text-right text-on-surface">
         {iv.mode === 'battery' ? `-${iv.batteryDischargeKwh.toFixed(2)}` : `+${iv.gridImportKwh.toFixed(2)}`} kWh
       </td>
     </tr>
@@ -187,11 +185,11 @@ function DesktopRow({ iv }) {
 }
 
 function Kpi({ label, children }) {
-  return <div><div className="micro-label mb-1.5">{label}</div>{children}</div>;
+  return <div><div className="micro-label mb-2">{label}</div>{children}</div>;
 }
 function Val({ children, accent = '' }) {
-  return <div className={`text-[26px] lg:text-[30px] font-normal tracking-tight tabular leading-tight ${accent || 'text-on-surface'}`}>{children}</div>;
+  return <div className={`font-display text-[26px] sm:text-[28px] lg:text-[32px] 2xl:text-[38px] font-semibold tracking-tight tabular leading-none ${accent || 'text-on-surface'}`}>{children}</div>;
 }
 function Sub({ children }) {
-  return <div className="text-[11px] font-mono text-on-variant mt-1.5 tabular">{children}</div>;
+  return <div className="text-[11px] lg:text-[12px] font-label text-on-variant/80 mt-2 tabular">{children}</div>;
 }

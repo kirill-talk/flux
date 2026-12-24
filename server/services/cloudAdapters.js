@@ -14,6 +14,12 @@ export function localSampleToPoint(s) {
     batteryCharge: s.batteryCharge || 0, batteryDischarge: s.batteryDischarge || 0,
     solarPv: s.solarPv || 0, soc: s.soc || 0,
     gridVoltageV: s.gridVoltageV || 0, frequency: s.frequency || 0,
+    vEps: n(s.params?.vepsr) || null, fEps: n(s.params?.feps) || null,
+    tInner: s.params?.tinner !== undefined ? n(s.params.tinner) : (s.tInner ?? null),
+    tBat: s.params?.tBat !== undefined ? n(s.params.tBat) : (s.tBat ?? null),
+    r1: s.params?.tradiator1 !== undefined ? n(s.params.tradiator1) : null,
+    r2: s.params?.tradiator2 !== undefined ? n(s.params.tradiator2) : null,
+    iBat: s.iBat ?? null,
     isGridOnline: Boolean(s.isGridOnline), source: 'local', row: s.params || null,
   };
 }
@@ -31,6 +37,10 @@ export function cloudTableRowToPoint(row, tzOffsetMinutes = 120) {
     batteryCharge: n(row.pCharge), batteryDischarge: n(row.pDisCharge),
     solarPv: n(row.ppv), soc: parseSoc(row.soc),
     gridVoltageV: isGrid ? vac : 0, frequency: n(row.fac),
+    vEps: n(row.vepsr) || null, fEps: n(row.feps) || null,
+    tInner: n(row.tinner) || null, tBat: n(row.tBat) || null,
+    r1: n(row.tradiator1) || null, r2: n(row.tradiator2) || null,
+    iBat: (row.iBat ?? row.bmsBatCurrent) !== undefined ? n(row.iBat ?? row.bmsBatCurrent) : null,
     isGridOnline: isGrid, source: 'cloud', row,
   };
 }

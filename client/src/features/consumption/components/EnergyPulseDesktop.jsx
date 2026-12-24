@@ -83,7 +83,7 @@ export default function EnergyPulseDesktop({ data, selectedIdx, onSelect }) {
         })}
 
         {socPoints && (
-          <polyline points={socPoints} fill="none" stroke="#F1F5F9" strokeWidth="1.6" strokeOpacity="0.88" strokeLinejoin="round" />
+          <polyline points={socPoints} fill="none" stroke="#F1F5F9" strokeWidth="1.5" strokeOpacity="0.88" strokeLinecap="round" strokeLinejoin="round" />
         )}
 
         {selectedIdx !== null && buckets[selectedIdx] && (

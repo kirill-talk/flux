@@ -14,8 +14,8 @@ export default function MobileLogDetail({ record, date, onBack, initialFilter = 
   if (!record) {
     return (
       <div className="p-6 text-center">
-        <button type="button" onClick={onBack} className="text-sm text-on-surface">‹ Logs</button>
-        <div className="text-xs text-on-variant mt-4">Record not on this page</div>
+        <button type="button" onClick={onBack} className="text-sm text-on-surface">‹ Журнал</button>
+        <div className="text-xs text-on-variant mt-4">Запис не на цій сторінці / Record not on this page</div>
       </div>
     );
   }

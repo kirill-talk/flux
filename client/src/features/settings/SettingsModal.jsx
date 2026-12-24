@@ -43,20 +43,20 @@ export default function SettingsModal() {
         </div>
 
         <div className="space-y-4 text-xs">
-          <Row label="Language / Мова">
-            <button type="button" onClick={toggleLang} className="glass-pill rounded-lg px-3 py-1.5 text-on-surface font-mono">{lang === 'en' ? 'EN → UA' : 'UA → EN'}</button>
+          <Row label={t('common.language')}>
+            <button type="button" onClick={toggleLang} className="glass-pill rounded-lg px-3 py-1.5 text-on-surface font-mono">{lang === 'en' ? 'UA' : 'EN'}</button>
           </Row>
-          <Row label="Tariff day / night (₴/kWh)">
+          <Row label={t('settings.tariff')}>
             <div className="flex items-center gap-2">
               <input type="number" step="0.01" value={form.tariffDay} onChange={(e) => set('tariffDay', e.target.value)} className="w-20 bg-surface-low rounded px-2 py-1.5 border border-white/10 text-on-surface" />
               <input type="number" step="0.01" value={form.tariffNight} onChange={(e) => set('tariffNight', e.target.value)} className="w-20 bg-surface-low rounded px-2 py-1.5 border border-white/10 text-on-surface" />
             </div>
           </Row>
-          <Row label="Outage queue (e.g. 5.1)">
-            <input type="text" value={form.group} onChange={(e) => set('group', e.target.value)} placeholder="Auto (first)" className="w-36 bg-surface-low rounded px-2.5 py-1.5 border border-white/10 text-on-surface" />
+          <Row label={t('settings.outageQueue')}>
+            <input type="text" value={form.group} onChange={(e) => set('group', e.target.value)} placeholder={t('settings.autoFirst')} className="w-36 bg-surface-low rounded px-2.5 py-1.5 border border-white/10 text-on-surface font-label" />
           </Row>
           <Row label="Custom API URL">
-            <input type="text" value={form.customApiUrl} onChange={(e) => set('customApiUrl', e.target.value)} placeholder="Default (same origin)" className="w-52 bg-surface-low rounded px-2.5 py-1.5 border border-white/10 text-on-surface" />
+            <input type="text" value={form.customApiUrl} onChange={(e) => set('customApiUrl', e.target.value)} placeholder={t('settings.defaultOrigin')} className="w-52 bg-surface-low rounded px-2.5 py-1.5 border border-white/10 text-on-surface font-label" />
           </Row>
           <Row label="LAN API fallback URL">
             <input type="text" value={form.lanApiUrl} onChange={(e) => set('lanApiUrl', e.target.value)} placeholder="http://192.168.x.x:3001" className="w-52 bg-surface-low rounded px-2.5 py-1.5 border border-white/10 text-on-surface" />
@@ -65,8 +65,8 @@ export default function SettingsModal() {
 
         <div className="mt-5 rounded-xl border border-white/10 bg-surface-low/60 p-3.5 flex items-center justify-between gap-3 text-xs">
           <div>
-            <div className="text-on-surface font-medium">Android app (TWA + widget)</div>
-            <div className="text-on-variant mt-0.5">{appInfo ? `Latest: v${appInfo.versionName || ''} (${appInfo.versionCode || ''})` : 'flux.apk package'}</div>
+            <div className="text-on-surface font-medium">{t('settings.androidApp')}</div>
+            <div className="text-on-variant mt-0.5">{appInfo ? `${t('settings.latest')}: v${appInfo.versionName || ''} (${appInfo.versionCode || ''})` : t('settings.fluxPackage')}</div>
           </div>
           <a href="/downloads/flux.apk" download className="glass-pill rounded-lg px-3 py-2 text-on-surface inline-flex items-center gap-1.5 hover:border-white/30">
             <Download size={13} /> APK
@@ -78,9 +78,9 @@ export default function SettingsModal() {
             <button type="button" onClick={() => { setSettingsModalOpen(false); logout(); }} className="inline-flex items-center gap-1.5 text-coral hover:text-coral/80 text-xs py-2">
               <LogOut size={14} /> {t('common.signOut')}
             </button>
-          ) : <span className="text-[11px] text-on-variant">Not signed in</span>}
+          ) : <span className="text-[11px] text-on-variant">{session.role === 'viewer' ? '' : t('common.notSignedIn')}</span>}
           <button type="button" onClick={save} className="px-5 py-2 rounded-xl bg-surface-pewter hover:bg-surface-high text-on-surface text-xs font-semibold border border-white/15 transition">
-            {saved ? 'Saved ✓' : 'Save'}
+            {saved ? t('common.saved') : t('common.save')}
           </button>
         </div>
       </div>

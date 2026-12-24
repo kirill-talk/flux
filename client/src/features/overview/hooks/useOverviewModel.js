@@ -7,6 +7,7 @@ export function useOverviewModel() {
   const sched = useScheduleQuery();
   const now = useNow(1000);
   const { t, settings } = useFluxStore();
+  const lang = settings.lang || 'en';
   const d = live.data || null;
 
   const elapsed = live.dataUpdatedAt ? Math.max(0, Math.floor((now - live.dataUpdatedAt) / 1000)) : 0;
@@ -26,7 +27,7 @@ export function useOverviewModel() {
   const flowText = `${flowArrow} ${Math.round(flowW)} W`;
 
   let runtimeLabel = t('hero.estRuntime');
-  let runtimeValue = fmtTildeDur(d?.estimatedRuntimeSec);
+  let runtimeValue = fmtTildeDur(d?.estimatedRuntimeSec, lang);
   let runtimeSub = '';
   const fmtUntil = (sec) => {
     const dt = new Date(now + sec * 1000);
@@ -34,21 +35,21 @@ export function useOverviewModel() {
   };
   if (charging && d?.estimatedFullSec) {
     runtimeLabel = t('hero.timeToFull');
-    runtimeValue = fmtTildeDur(d.estimatedFullSec);
-    runtimeSub = `to 100% SOC · ${t('hero.until')} ~${fmtUntil(d.estimatedFullSec)}`;
+    runtimeValue = fmtTildeDur(d.estimatedFullSec, lang);
+    runtimeSub = `100% SOC · ${t('hero.until')} ~${fmtUntil(d.estimatedFullSec)}`;
   } else if (d?.estimatedRuntimeSec) {
     runtimeSub = `${t('hero.toCutoff')} · ${t('hero.until')} ~${fmtUntil(d.estimatedRuntimeSec)}`;
   } else {
     runtimeValue = '—';
-    runtimeSub = onGrid ? 'Grid online' : 'Low discharge';
+    runtimeSub = d ? (onGrid ? t('hero.gridOnlineNote') : t('hero.lowDischarge')) : '';
   }
 
   return {
-    d, now, live, schedule: sched.data, t, settings, isEn: settings.lang === 'en',
+    d, now, live, schedule: sched.data, t, settings, lang, isEn: settings.lang === 'en',
     onGrid, sessionSec, gridSec, batSec, gridPct, batPct,
     charging, flowW, flowText, flowTone, flowArrow,
     runtime: { label: runtimeLabel, value: runtimeValue, sub: runtimeSub },
-    gridLabel: d?.dailyGridSec != null ? fmtShortDur(gridSec) : '0m',
-    batLabel: d?.dailyBatterySec != null ? fmtShortDur(batSec) : '0m',
+    gridLabel: d?.dailyGridSec != null ? fmtShortDur(gridSec, lang) : '—',
+    batLabel: d?.dailyBatterySec != null ? fmtShortDur(batSec, lang) : '—',
   };
 }

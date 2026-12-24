@@ -12,8 +12,8 @@ export default function RingGauge({
   const insetPct = innerRadius !== null ? ((152 - innerRadius + innerStroke / 2) / 304) * 100 : 12;
 
   return (
-    <div className="relative select-none" style={{ width: size, height: size }}>
-      <svg viewBox="0 0 304 304" width={size} height={size} className="block overflow-visible">
+    <div className="relative select-none shrink-0" style={{ width: size, height: size }}>
+      <svg viewBox="0 0 304 304" className="w-full h-full block overflow-visible">
         <defs>
           <filter id={`glow-${id}`} x="-30%" y="-30%" width="160%" height="160%">
             <feGaussianBlur stdDeviation="3" result="blur" />
@@ -26,7 +26,7 @@ export default function RingGauge({
             {pOut > 0 && (
               <circle
                 cx="152" cy="152" r={outerRadius} fill="none" stroke={outerColor} strokeWidth={outerStroke}
-                strokeLinecap="round" pathLength={100} strokeDasharray={`${pOut} 100`}
+                strokeLinecap="round" pathLength={100} strokeDasharray={`${pOut} 100`} className="ring-arc-transition"
               />
             )}
           </g>
@@ -38,7 +38,7 @@ export default function RingGauge({
           <circle
             cx="152" cy="152" r={innerRadius} fill="none" stroke={innerColor} strokeWidth={innerStroke}
             strokeLinecap="round" pathLength={100} strokeDasharray={`${pIn} ${100 - pIn}`}
-            transform="rotate(-90 152 152)"
+            transform="rotate(-90 152 152)" className="ring-arc-transition"
             style={glow ? { filter: `drop-shadow(0 0 6px ${innerColor}40)` } : undefined}
           />
         )}

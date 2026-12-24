@@ -20,17 +20,19 @@ export function fmtHMS(seconds) {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
 }
 
-export function fmtShortDur(seconds) {
+export function fmtShortDur(seconds, lang = 'en') {
   const s = Math.max(0, Math.floor(Number(seconds) || 0));
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
-  if (h <= 0) return `${m}m`;
-  return `${h}h ${String(m).padStart(2, '0')}m`;
+  const hu = lang === 'uk' ? 'г' : 'h';
+  const mu = lang === 'uk' ? 'хв' : 'm';
+  if (h <= 0) return `${m}${mu}`;
+  return `${h}${hu} ${String(m).padStart(2, '0')}${mu}`;
 }
 
-export function fmtTildeDur(seconds) {
+export function fmtTildeDur(seconds, lang = 'en') {
   if (seconds === null || seconds === undefined || !Number.isFinite(Number(seconds))) return '—';
-  return `~${fmtShortDur(seconds)}`;
+  return `~${fmtShortDur(seconds, lang)}`;
 }
 
 export function fmtDurationSmart(seconds, lang = 'en') {

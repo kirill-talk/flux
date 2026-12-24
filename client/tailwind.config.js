@@ -6,9 +6,13 @@ export default {
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
         display: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-        label: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+        headline: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+        title: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+        label: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+        body: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
+      transitionDuration: { 'state-change': '180ms' },
       colors: {
         surface: '#292F37',
         'surface-pewter': '#3A424D',

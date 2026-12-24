@@ -1,5 +1,6 @@
 import React from 'react';
 import { PARAM_META, GROUP_LABELS, formatParamValue } from '../../../../../shared/params/paramMeta.js';
+import { useFluxStore } from '../../../app/FluxContext.jsx';
 
 const GROUP_ORDER = ['power', 'battery', 'grid', 'thermal', 'diag', 'device'];
 
@@ -16,8 +17,9 @@ export function selectVisibleParams({ allExpanded = false, query = '' } = {}) {
 
 export default function ParamGroups({ record, allExpanded = false, query = '' }) {
   const visible = selectVisibleParams({ allExpanded, query });
+  const { t } = useFluxStore();
   if (!record || !visible.length) {
-    return <div className="py-8 text-center text-xs text-on-variant font-mono">No matching parameters</div>;
+    return <div className="py-8 text-center text-xs text-on-variant font-mono">{t('logs.noParams')}</div>;
   }
 
   return (
@@ -27,7 +29,7 @@ export default function ParamGroups({ record, allExpanded = false, query = '' })
         if (!items.length) return null;
         return (
           <section key={g}>
-            <div className="text-[9.5px] tracking-[0.12em] text-on-variant/75 font-medium uppercase mb-2">{GROUP_LABELS[g]}</div>
+            <div className="text-[9.5px] tracking-[0.12em] text-on-variant/75 font-medium uppercase mb-2">{t(`logs.grp.${g}`) === `logs.grp.${g}` ? GROUP_LABELS[g] : t(`logs.grp.${g}`)}</div>
             <div className="grid grid-cols-2 gap-x-4 gap-y-1">
               {items.map((meta) => {
                 const valColor = meta.key === 'soc' || meta.key === 'bmsBatCurrent' ? 'text-sage' : meta.key === 'statusText' ? 'text-champagne' : 'text-on-surface';

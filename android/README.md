@@ -1,7 +1,7 @@
 # Flux Android (`com.flux.app`) — TWA + виджет в одном приложении
 
 Один APK объединяет:
-- **PWA внутри Trusted Web Activity** (`MainActivity` + `twa/TwaLauncher`) с адреса `https://flux.kidev.uk`. Весь интерфейс совпадает с мобильной версией сайта и **обновляется удалённо при деплое веб-клиента** — переустановка APK не требуется.
+- **PWA внутри полноэкранного WebView** (`MainActivity`) с адреса `https://flux.kidev.uk`. Весь интерфейс совпадает с мобильной версией сайта и **обновляется удалённо при деплое веб-клиента** — переустановка APK не требуется. Сессионные cookies живут в системном `CookieManager`, при потере сети на старте показывается кнопка «Повторити». (TWA через `TwaLauncher` ранее могла оставлять пользователя на стартовом экране `Loading energy telemetry` на лаунчерах HyperOS/MIUI — переведено на встроенный WebView.)
 - **Нативный виджет рабочего стола** (4×1 и адаптивный 4×2): SOC с мини-полоской, ETA (`~9г 11хв` / заряд), статус сети (`Немає з HH:mm` / `Світло є`), время обновления с кнопкой `↻`, время включения `Увімк. ~HH:mm` и полоса расписания на сутки с маркером текущего времени.
 
 ## Сборка и тесты (локально, без GitHub Actions)
@@ -29,7 +29,7 @@ export ANDROID_HOME=$HOME/android-dev/sdk
 
 ## Устройство модулей (все файлы ≤ 400 строк)
 
-- `MainActivity` + `twa/TwaLauncher` — TWA через `TrustedWebActivityIntentBuilder` (с fallback в Custom Tab). Принимает `extra_launch_path` (`overview`, `uptime` и т.д.) и открывает соответствующий hash-маршрут PWA.
+- `MainActivity` — полноэкранный WebView PWA (`https://flux.kidev.uk`) с плавным сплэшем и кнопкой повтора при ошибке сети. Принимает `extra_launch_path` (`overview`, `uptime` и т.д.) и переключает соответствующий hash-маршрут PWA без перезагрузки страницы.
 - `BatteryWidgetProvider` — тонкий фасад `AppWidgetProvider`.
 - `WidgetRenderer`, `WidgetStripBitmap`, `WidgetPalette`, `WidgetIntents`, `WidgetWorkScheduler` — отрисовка, Canvas-полоса, цветовые схемы, PendingIntent и WorkManager.
 - `ui/WidgetConfigureActivity` — экран настроек виджета (при добавлении виджета на экран): логин/пароль Luxpower (шифруются в Android Keystore через `CredentialsStore`), URL прокси (`https://flux.kidev.uk/api` по сессионной cookie или старый `x-lux-cookie`) либо переключатель прямого подключения к Luxpower Cloud, очередь отключений и интервал фонового обновления.

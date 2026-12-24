@@ -10,7 +10,7 @@ function GridWing({ m, mobile = false }) {
   const { d, t } = m;
   const exporting = (d?.gridExportW || 0) > (d?.gridImportW || 0) && (d?.gridExportW || 0) > 10;
   const online = Boolean(d?.isGridOnline);
-  const label = exporting ? t('hero.gridExport') : (!online ? 'Grid Offline' : t('hero.gridInput'));
+  const label = exporting ? t('hero.gridExport') : (!online ? t('hero.gridOffline') : t('hero.gridInput'));
   const watts = exporting ? d.gridExportW : (online ? (d?.gridImportW || 0) : 0);
   return (
     <div className={mobile ? 'flex flex-col' : 'w-[210px] xl:w-[235px] shrink-0 flex flex-col'}>
@@ -23,7 +23,7 @@ function GridWing({ m, mobile = false }) {
           {fmtInt(watts)} W
         </div>
       ) : (
-        <div className={`w-24 h-9 rounded bg-white/10 animate-pulse ${mobile ? 'mt-2 mb-1' : 'my-3'}`} />
+        <div className={`skel w-24 h-9 ${mobile ? 'mt-2 mb-1' : 'my-3'}`} />
       )}
       <div className="text-xs lg:text-[13px] font-mono text-on-variant tabular">{d ? `${fmtFixed(online ? d?.gridVoltageV : 0, 1)} V` : '— V'}</div>
     </div>
@@ -42,7 +42,7 @@ function HomeWing({ d, t, mobile = false }) {
           {fmtInt(d?.homeW || 0)} W
         </div>
       ) : (
-        <div className={`w-24 h-9 rounded bg-white/10 animate-pulse ${mobile ? 'mt-2 mb-1' : 'my-3'}`} />
+        <div className={`skel w-24 h-9 ${mobile ? 'mt-2 mb-1' : 'my-3'}`} />
       )}
       <div className="text-xs lg:text-[13px] font-mono text-on-variant tabular">
         {t('hero.daily')}: {d?.dailyKwh !== null && d?.dailyKwh !== undefined ? `${d.dailyKwh.toFixed(2)}` : '—'} kWh
@@ -60,7 +60,7 @@ export default function OverviewPage() {
   const staleTime = d?.__cachedAt ? fmtClock(new Date(d.__cachedAt)).slice(0, 5) : null;
 
   return (
-    <div className="flex-1 flex flex-col w-full max-w-[1680px] mx-auto">
+    <div className="flex-1 flex flex-col w-full max-w-[1920px] mx-auto">
       {showBanner && (
         <div className="px-6 pt-2 text-center text-[10px] font-mono text-champagne/80">
           {t('common.offlineData')} {staleTime || '—'}
@@ -68,14 +68,14 @@ export default function OverviewPage() {
       )}
 
       {/* Desktop: strict flex single-viewport schematic */}
-      <div className="hidden lg:flex flex-1 flex-col justify-between px-9 py-6 min-h-[calc(100vh-52px)]">
-        <div className="grid grid-cols-[280px_1fr_280px] items-start gap-6">
+      <div className="hidden lg:flex flex-1 flex-col justify-between px-9 xl:px-12 2xl:px-16 py-6 min-h-[calc(100dvh-52px)]">
+        <div className="grid grid-cols-[240px_1fr_240px] xl:grid-cols-[280px_1fr_280px] 2xl:grid-cols-[330px_1fr_330px] items-start gap-6">
           <OnGridDurationBlock m={m} />
           <SolarBlock d={d} t={t} />
-          <EnergyBalanceBlock d={d} />
+          <EnergyBalanceBlock d={d} t={t} />
         </div>
 
-        <div className="flex items-center justify-center w-full my-2">
+        <div className="flex items-center justify-center w-full my-4 gap-2 xl:gap-4">
           <GridWing m={m} />
           <FlowConnector
             watts={exporting ? (d?.gridExportW || 0) : (d?.gridImportW || 0)}
@@ -83,13 +83,13 @@ export default function OverviewPage() {
             label={!onGrid && !exporting ? 'OFF' : undefined}
           />
           <div className="shrink-0 mx-2">
-            <InverterRingHero d={d} size={304} />
+            <InverterRingHero d={d} />
           </div>
           <FlowConnector watts={d?.homeW || 0} color="champagne" arrow="→" active={(d?.homeW || 0) > 5} />
           <HomeWing d={d} t={t} />
         </div>
 
-        <div className="grid grid-cols-[280px_1fr_280px] items-end gap-6">
+        <div className="grid grid-cols-[240px_1fr_240px] xl:grid-cols-[280px_1fr_280px] 2xl:grid-cols-[330px_1fr_330px] items-end gap-6">
           <div>
             <div className="micro-label">{m.runtime.label}</div>
             <div className="text-[30px] font-light text-on-surface tabular leading-tight mt-1">{m.runtime.value}</div>
@@ -126,10 +126,10 @@ export default function OverviewPage() {
             <span className="text-[22px] font-normal text-on-surface tabular mt-1 whitespace-nowrap">{d?.soc ?? '—'}%</span>
             <span className="text-[11px] font-mono text-sage tabular mt-0.5 whitespace-nowrap">{fmtFixed(d?.usableKwh, 2)} kWh</span>
           </div>
-          <InverterRingHero d={d} size={186} compact />
+          <InverterRingHero d={d} size="clamp(152px, 46vw, 188px)" compact />
           <div className="flex flex-col items-end text-right shrink-0">
             <span className="micro-label">{t('hero.estimation')}</span>
-            <span className="text-[22px] font-normal text-on-surface tabular mt-1 whitespace-nowrap">{m.runtime.value}</span>
+            <span className="text-[20px] sm:text-[22px] font-normal text-on-surface tabular mt-1 whitespace-nowrap">{m.runtime.value}</span>
             <span className={`text-[11.5px] font-mono tabular mt-0.5 ${m.flowTone}`}>{m.flowText}</span>
           </div>
         </div>

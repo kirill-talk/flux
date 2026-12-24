@@ -24,7 +24,7 @@ export default function LogsTableView({ rows = [] }) {
           ))}
         </tbody>
       </table>
-      {!rows.length && <div className="py-8 text-center text-xs text-on-variant">No records</div>}
+      {!rows.length && <div className="py-8 text-center text-xs text-on-variant">No records found</div>}
     </div>
   );
 }

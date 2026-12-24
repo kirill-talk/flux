@@ -15,15 +15,22 @@ object OutageTracker {
         gridOnline: Boolean,
         state: BatteryState,
         powerW: Int,
-        nowEpochMs: Long
+        nowEpochMs: Long,
+        serverOfflineSinceMs: Long? = null
     ): OutageState {
         var lastOutage = prev.lastOutageEpochMs
         var lastRestore = prev.lastRestoreEpochMs
 
-        when {
-            prev.lastGridOnline == true && !gridOnline -> lastOutage = nowEpochMs
-            prev.lastGridOnline == false && gridOnline -> lastRestore = nowEpochMs
-            prev.lastGridOnline == null && !gridOnline && lastOutage == null -> lastOutage = nowEpochMs
+        // Prefer the inverter/hysteresis-backed outage start from server — immune to cloud flicker.
+        if (!gridOnline && serverOfflineSinceMs != null && serverOfflineSinceMs > 0L) {
+            lastOutage = serverOfflineSinceMs
+        } else {
+            when {
+                prev.lastGridOnline == true && !gridOnline -> lastOutage = nowEpochMs
+                prev.lastGridOnline == false && gridOnline -> lastRestore = nowEpochMs
+                prev.lastGridOnline == null && !gridOnline && lastOutage == null -> lastOutage = nowEpochMs
+                prev.lastGridOnline == false && !gridOnline && lastOutage == null -> lastOutage = nowEpochMs
+            }
         }
 
         val smoothed: Double?

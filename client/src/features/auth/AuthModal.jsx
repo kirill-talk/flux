@@ -28,7 +28,7 @@ export default function AuthModal() {
       await login({ account: 'viewer', password: guestPassword });
       setGuestPassword('');
     } catch (err) {
-      setGuestError(err.status === 401 ? t('common.guestInvalid') : (err.status === 429 ? 'Too many attempts, try later' : (err.message || 'Sign in failed')));
+      setGuestError(err.status === 401 ? t('common.guestInvalid') : (err.status === 429 ? t('common.tooManyAttempts') : (err.message || t('common.signInFailed'))));
     } finally {
       setGuestBusy(false);
     }
@@ -43,7 +43,7 @@ export default function AuthModal() {
       await login({ account: account.trim(), password });
       setPassword('');
     } catch (err) {
-      setError(err.status === 401 ? 'Invalid username or password' : (err.message || 'Sign in failed'));
+      setError(err.status === 401 ? t('common.invalidCredentials') : (err.message || t('common.signInFailed')));
     } finally {
       setBusy(false);
     }
@@ -71,7 +71,7 @@ export default function AuthModal() {
               autoComplete="username"
               value={account}
               onChange={(e) => setAccount(e.target.value)}
-              placeholder="Enter username"
+              placeholder={t('common.enterUsername')}
               className="bg-transparent border-b border-white/20 focus:border-champagne/70 outline-none py-1.5 text-sm text-on-surface placeholder:text-on-variant/40 transition"
             />
           </label>
@@ -84,7 +84,7 @@ export default function AuthModal() {
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter password"
+                placeholder={t('common.enterPassword')}
                 className="bg-transparent outline-none py-1.5 text-sm text-on-surface placeholder:text-on-variant/40 flex-1"
               />
               <button type="button" onClick={() => setShowPass((v) => !v)} className="text-on-variant hover:text-on-surface p-0.5" aria-label="Toggle password visibility">
@@ -100,7 +100,7 @@ export default function AuthModal() {
             disabled={busy || !account.trim() || !password}
             className="mt-1 w-full py-3 rounded-xl bg-surface-pewter/75 hover:bg-surface-high text-on-surface text-sm font-medium border border-white/15 edge-lit disabled:opacity-50 transition"
           >
-            {busy ? 'Signing in…' : t('common.signIn')}
+            {busy ? t('common.signingIn') : t('common.signIn')}
           </button>
         </form>
 

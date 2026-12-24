@@ -92,6 +92,7 @@ export function computeLiveBalance(live = {}) {
     gridImportW: Math.round(gridImportW),
     gridExportW: Math.round(gridExportW),
     totalInputW: totalGridOrPvInputW,
+    energyBalanceW: Math.round(homeW + lossW),
     batChargeW: Math.round(batChargeW),
     batDischargeW: Math.round(batDischargeW),
     batBalanceW: Math.round(batChargeW - batDischargeW),
