@@ -10,17 +10,14 @@ import com.flux.app.domain.ScheduleSnapshot
 import com.flux.app.domain.SlotStatus
 
 /**
- * Full-bleed 24h schedule strip inset by insetPx (1px) from card edges with no gaps between slots.
- * Bottom corners are clipped to be concentric with the card's bottom rounded corners (radius 15dp)
- * so the 1px gap stays even around the curve. View height is 8dp: bar occupies bottom 6dp,
- * now-marker protrudes 2dp above the bar down to the strip's bottom edge.
+ * Gapless 24h schedule strip with clean margins from card edges (5dp sides, 4dp bottom)
+ * so it always sits fully inside the rounded 15dp card outline. Ends of the strip
+ * have a soft 2dp corner radius; contiguous slots are drawn flush with no gaps.
  */
 object WidgetStripBitmap {
     private const val W = 1200
-    private const val H = 80
-    private const val SEG_TOP = 20f
-    private const val SEG_BOTTOM = H.toFloat()
-    private const val VIEW_HEIGHT_DP = 8f
+    private const val H = 60
+    private const val STRIP_RADIUS_DP = 2f
 
     fun create(
         schedule: ScheduleSnapshot?,
@@ -35,17 +32,13 @@ object WidgetStripBitmap {
         val bitmap = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
-        val sx = widgetWidthDp.coerceAtLeast(120f) / W // dp per bitmap px horizontally inside View width
-        val sy = VIEW_HEIGHT_DP / H // dp per bitmap px vertically
-        val rDp = cardRadiusDp.coerceAtMost(widgetWidthDp / 4f)
-        val rxBmp = rDp / sx
-        val ryBmp = rDp / sy
-        val cxLeft = (rDp - insetDp) / sx
-        val cxRight = W - (rDp - insetDp) / sx
-        val bottomY = H + insetDp / sy
+        @Suppress("UNUSED_VARIABLE") val unusedCard = cardRadiusDp
+        @Suppress("UNUSED_VARIABLE") val unusedInset = insetDp
 
+        val rx = STRIP_RADIUS_DP * (W / widgetWidthDp.coerceAtLeast(120f))
+        val ry = STRIP_RADIUS_DP * (H / 6f)
         val clipPath = Path().apply {
-            addRoundRect(RectF(cxLeft - rxBmp, -1000f, cxRight + rxBmp, bottomY), rxBmp, ryBmp, Path.Direction.CW)
+            addRoundRect(RectF(0f, 0f, W.toFloat(), H.toFloat()), rx, ry, Path.Direction.CW)
         }
         canvas.save()
         canvas.clipPath(clipPath)
@@ -58,7 +51,7 @@ object WidgetStripBitmap {
         if (emergency) {
             paint.color = offColor
             paint.alpha = if (dimmed) 120 else 255
-            canvas.drawRect(0f, SEG_TOP, W.toFloat(), SEG_BOTTOM, paint)
+            canvas.drawRect(0f, 0f, W.toFloat(), H.toFloat(), paint)
         } else if (schedule != null && schedule.today.isNotEmpty()) {
             val slots = ScheduleLogic.merged(schedule.today)
             val pxPerMin = W / 1440f
@@ -71,14 +64,14 @@ object WidgetStripBitmap {
                 paint.alpha = if (dimmed) 110 else 255
                 val left = (slot.startMin * pxPerMin).coerceIn(0f, W.toFloat())
                 val right = (slot.endMin.coerceAtMost(1440) * pxPerMin).coerceIn(0f, W.toFloat())
-                if (right - left > 1f) {
-                    canvas.drawRect(left, SEG_TOP, right, SEG_BOTTOM, paint)
+                if (right - left > 0.5f) {
+                    canvas.drawRect(left, 0f, right, H.toFloat(), paint)
                 }
             }
         } else {
             paint.color = trackColor
             paint.alpha = 255
-            canvas.drawRect(0f, SEG_TOP, W.toFloat(), SEG_BOTTOM, paint)
+            canvas.drawRect(0f, 0f, W.toFloat(), H.toFloat(), paint)
         }
 
         if (!dimmed) {

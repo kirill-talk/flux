@@ -150,11 +150,11 @@
     <ImageView
         android:id="@+id/widget_flux_strip"
         android:layout_width="match_parent"
-        android:layout_height="8dp"
+        android:layout_height="6dp"
         android:layout_gravity="bottom"
-        android:layout_marginStart="1px"
-        android:layout_marginEnd="1px"
-        android:layout_marginBottom="1px"
+        android:layout_marginStart="5dp"
+        android:layout_marginEnd="5dp"
+        android:layout_marginBottom="4dp"
         android:contentDescription="@null"
         android:scaleType="fitXY"
         android:src="@drawable/widget_strip_placeholder" />
