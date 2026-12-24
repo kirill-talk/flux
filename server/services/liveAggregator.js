@@ -47,7 +47,7 @@ export function createLiveAggregator({ role, dongleClient, cloudClient, samplesW
     const rows = samplesReadRepo.forDate(tInfo.dateStr, { withParams: false });
     const pts = rows.map((r) => ({ ts: r.ts, time: r.time, isGridOnline: r.isGridOnline, soc: r.soc, gridImport: r.gridImport, consumption: r.consumption, batteryCharge: r.batteryCharge, batteryDischarge: r.batteryDischarge, solarPv: r.solarPv }));
     const kwh = integrateEnergy(pts, undefined, tzOffset).consumptionKwh;
-    const hist = analyzePowerSourceHistory(pts);
+    const hist = analyzePowerSourceHistory(pts, tInfo.dateStr, { nowMs, tzOffsetMinutes: tzOffset });
     dailyCache = { at: Date.now(), kwh, split: { gridSec: hist.totalGridSec, batterySec: hist.totalBatterySec } };
     return dailyCache;
   }

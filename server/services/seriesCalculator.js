@@ -31,6 +31,18 @@ export function buildConsumptionSeries(points, { fromDate, toDate, tzOffsetMinut
   const rangeDays = Math.max(1, Math.round((toTs - fromTs) / 86400000));
   const bucketSec = chooseBucketSec(rangeDays);
   const bucketMs = bucketSec * 1000;
+  const dm = (s) => s.slice(8, 10) + '.' + s.slice(5, 7);
+  const labelOf = (ts) => {
+    const info = getTimeInfo(tzOffsetMinutes, ts);
+    return rangeDays <= 1 ? info.timeOnly.slice(0, 5) : dm(info.dateStr);
+  };
+  const rangeLabelOf = (bStart, bEnd) => {
+    const s = getTimeInfo(tzOffsetMinutes, bStart);
+    const e = getTimeInfo(tzOffsetMinutes, bEnd);
+    if (rangeDays <= 1) return `${s.timeOnly.slice(0, 5)} – ${e.timeOnly.slice(0, 5)}`;
+    if (rangeDays <= 7) return `${dm(s.dateStr)} ${s.timeOnly.slice(0, 5)} – ${s.dateStr === e.dateStr ? '' : `${dm(e.dateStr)} `}${e.timeOnly.slice(0, 5)}`;
+    return `${dm(s.dateStr)}.${s.dateStr.slice(0, 4)}`;
+  };
 
   const sorted = [...(points || [])].filter((p) => p.ts >= fromTs && p.ts < toTs).sort((a, b) => a.ts - b.ts);
   const buckets = [];
@@ -45,8 +57,8 @@ export function buildConsumptionSeries(points, { fromDate, toDate, tzOffsetMinut
 
     if (!inside.length) {
       buckets.push({
-        label: tInfoStart.timeOnly.slice(0, 5),
-        rangeLabel: `${tInfoStart.timeOnly.slice(0, 5)} – ${tInfoEnd.timeOnly.slice(0, 5)}`,
+        label: labelOf(bStart),
+        rangeLabel: rangeLabelOf(bStart, bEnd),
         startTs: bStart, endTs: bEnd, hasData: false,
         loadW: 0, chargeW: 0, invW: 0, gridW: 0, dischargeW: 0,
         soc: null, socDelta: 0, costUah: 0,
@@ -66,8 +78,8 @@ export function buildConsumptionSeries(points, { fromDate, toDate, tzOffsetMinut
     void pvW;
 
     buckets.push({
-      label: tInfoStart.timeOnly.slice(0, 5),
-      rangeLabel: `${tInfoStart.timeOnly.slice(0, 5)} – ${tInfoEnd.timeOnly.slice(0, 5)}`,
+      label: labelOf(bStart),
+      rangeLabel: rangeLabelOf(bStart, bEnd),
       startTs: bStart, endTs: bEnd, hasData: true,
       loadW, chargeW, invW, gridW, dischargeW,
       soc: Math.round(lastSoc || 0),
@@ -89,6 +101,9 @@ export function buildConsumptionSeries(points, { fromDate, toDate, tzOffsetMinut
 
   return {
     buckets,
+    rangeStartTs: fromTs,
+    rangeEndTs: toTs,
+    rangeDays,
     bucketMinutes: bucketSec / 60,
     summary: {
       ...energy,
@@ -100,8 +115,8 @@ export function buildConsumptionSeries(points, { fromDate, toDate, tzOffsetMinut
   };
 }
 
-export function buildUptimeSeries(points, { dateStr, sourceState = null, nowMs = Date.now() }) {
-  const history = analyzePowerSourceHistory(points, dateStr, { nowMs });
+export function buildUptimeSeries(points, { dateStr, sourceState = null, nowMs = Date.now(), tzOffsetMinutes = 120 }) {
+  const history = analyzePowerSourceHistory(points, dateStr, { nowMs, tzOffsetMinutes });
   const socCurve = downsampleSoc(points);
   return {
     ...history,

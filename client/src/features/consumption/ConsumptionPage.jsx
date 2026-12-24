@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import PeriodControls from '../../shared/ui/PeriodControls.jsx';
 import SegmentedBar from '../../shared/ui/SegmentedBar.jsx';
 import LockedFeature from '../../shared/ui/LockedFeature.jsx';
@@ -17,7 +17,9 @@ export default function ConsumptionPage() {
   const [selectedIdx, setSelectedIdx] = useState(null);
 
   const range = useMemo(() => getPeriodRange(mode, date, custom), [mode, date, custom]);
+  const rangeDays = useMemo(() => Math.max(1, Math.round((Date.parse(`${range.to}T00:00:00`) - Date.parse(`${range.from}T00:00:00`)) / 86400000) + 1), [range.from, range.to]);
   const q = useSeriesQuery('consumption', range, isAuthenticated);
+  useEffect(() => { setSelectedIdx(null); }, [range.from, range.to]);
   const now = useNow(30000);
   const s = q.data?.summary || {};
 
@@ -53,9 +55,9 @@ export default function ConsumptionPage() {
           </div>
         </div>
         <div className="relative flex-1 flex items-center">
-          <EnergyPulseDesktop data={q.data} selectedIdx={selectedIdx} onSelect={setSelectedIdx} />
+          <EnergyPulseDesktop data={q.data} selectedIdx={selectedIdx} onSelect={setSelectedIdx} rangeDays={rangeDays} />
           {selectedBucket && (
-            <div className="absolute top-2 left-1/2 -translate-x-1/2 z-30 w-[344px] max-w-[calc(100vw-32px)] pointer-events-none flex justify-center">
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 z-30 w-[372px] max-w-[calc(100vw-48px)] pointer-events-none flex justify-center">
               <div className="pointer-events-auto w-full flex justify-center"><ConsumptionTooltip bucket={selectedBucket} onClose={() => setSelectedIdx(null)} /></div>
             </div>
           )}
@@ -66,12 +68,13 @@ export default function ConsumptionPage() {
       <div className="lg:hidden relative" onClick={() => setSelectedIdx(null)}>
         <EnergyPulseMobile
           data={q.data} selectedIdx={selectedIdx} onSelect={setSelectedIdx}
-          windowLabel={isTodaySingle ? `00:00 – ${endStr}` : rightText}
+          windowLabel={isTodaySingle ? `00:00 – ${endStr}` : `${range.from.slice(8, 10)}.${range.from.slice(5, 7)} – ${range.to.slice(8, 10)}.${range.to.slice(5, 7)}`}
+          rangeDays={rangeDays}
         />
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-6 border-t border-white/10 pt-5 mt-2 lg:mt-auto">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 sm:gap-x-6 gap-y-4 sm:gap-y-6 border-t border-white/10 pt-4 lg:pt-5 mt-1 lg:mt-auto">
         <Kpi title={t('cons.homeLoad')}>
           <Big value={Number(s.consumptionKwh || 0).toFixed(2)} unit="kWh" />
           <Sub>{t('metric.grid')} {s.gridImportKwh ?? 0} · {t('metric.inv')} {s.inverterLossKwh ?? 0} kWh</Sub>
@@ -104,18 +107,18 @@ function Dot({ color, label }) {
   return <span className="inline-flex items-center gap-1.5"><span className={`w-1.5 h-1.5 rounded-full ${color}`} />{label}</span>;
 }
 function Kpi({ title, children }) {
-  return <div><div className="micro-label mb-1.5">{title}</div>{children}</div>;
+  return <div><div className="micro-label text-[10px] lg:text-[11px] mb-1.5">{title}</div>{children}</div>;
 }
 function Big({ value, unit, accent = '' }) {
   const unitCls = unit === '₴'
-    ? 'text-[20px] lg:text-[23px] font-medium text-on-variant ml-1.5 align-baseline'
-    : 'text-[14px] lg:text-[15px] font-normal text-on-variant ml-1.5';
+    ? 'text-[18px] lg:text-[23px] font-medium text-on-variant ml-1 align-baseline'
+    : 'text-[12px] lg:text-[15px] font-normal text-on-variant ml-1';
   return (
-    <div className={`font-display text-[26px] sm:text-[28px] lg:text-[32px] 2xl:text-[38px] font-semibold tracking-tight tabular leading-none ${accent || 'text-on-surface'}`}>
+    <div className={`font-display text-[23px] sm:text-[28px] lg:text-[32px] 2xl:text-[38px] font-semibold tracking-tight tabular leading-none whitespace-nowrap ${accent || 'text-on-surface'}`}>
       {value}{unit && <span className={unitCls}>{unit}</span>}
     </div>
   );
 }
 function Sub({ children }) {
-  return <div className="text-[11px] lg:text-[12px] font-label text-on-variant/80 mt-2 tabular">{children}</div>;
+  return <div className="text-[10px] lg:text-[12px] font-label text-on-variant/80 mt-1.5 tabular whitespace-nowrap">{children}</div>;
 }

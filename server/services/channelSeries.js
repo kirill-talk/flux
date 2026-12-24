@@ -13,10 +13,11 @@ export function buildOutputGridSeries(points, { nominalV = 230, underVoltageV = 
     const v = (Number.isFinite(p.vEps) && p.vEps > 50) ? p.vEps : (p.vEps == null && p.gridVoltageV > 50 ? p.gridVoltageV : 0);
     if (!(v > 50)) continue;
     const f = Number.isFinite(p.fEps) && p.fEps > 30 ? p.fEps : (p.frequency || 0);
-    norm.push({ ts: p.ts, time: p.time, gridVoltageV: v, frequency: f });
+    const gridIn = typeof p.isGridOnline === 'boolean' ? p.isGridOnline : (p.vGrid > 50 || p.gridVoltageV > 50);
+    norm.push({ ts: p.ts, time: p.time, gridVoltageV: v, frequency: f, gridIn });
   }
   const stats = computeGridQualityStats(norm, { nominalV, underVoltageV });
-  const series = downsample(norm, 600).map((p) => ({ ts: p.ts, time: p.time, v: round1(p.gridVoltageV), freq: p.frequency || null }));
+  const series = downsample(norm, 600).map((p) => ({ ts: p.ts, time: p.time, v: round1(p.gridVoltageV), freq: p.frequency || null, gridIn: p.gridIn }));
   return { stats, series };
 }
 

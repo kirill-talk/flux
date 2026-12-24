@@ -16,8 +16,8 @@ export default function PeriodControls({ date, onDateChange, periodMode, onPerio
   const isFuture = (d) => d > today;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 py-1 relative">
-      <div className="flex items-center gap-2.5 text-on-surface text-[12.5px] font-label tabular">
+    <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2.5 border-b border-white/[0.09] sm:border-b-0 sm:pb-0 sm:py-1 relative shrink-0">
+      <div className="flex items-center gap-1.5 sm:gap-2.5 text-on-surface text-[12px] sm:text-[12.5px] font-label tabular whitespace-nowrap">
         <button
           type="button"
           aria-label={t('period.prevDay')}
@@ -26,8 +26,8 @@ export default function PeriodControls({ date, onDateChange, periodMode, onPerio
         >
           <ChevronLeft size={15} />
         </button>
-        <span className="inline-flex items-center gap-2 font-medium">
-          <Calendar size={14} className="text-on-variant" />
+        <span className="inline-flex items-center gap-1.5 sm:gap-2 font-medium whitespace-nowrap">
+          <Calendar size={13} className="text-on-variant shrink-0" />
           <span>{fmtDateHuman(date, lang)}</span>
         </span>
         <button
@@ -44,7 +44,7 @@ export default function PeriodControls({ date, onDateChange, periodMode, onPerio
         )}
       </div>
 
-      <div className="flex items-center gap-4 sm:gap-5 relative">
+      <div className="flex items-center gap-3.5 sm:gap-5 relative border-b border-white/[0.07] sm:border-b-0 -mb-2.5 sm:mb-0 pb-0">
         {MODES.map((m) => {
           const active = periodMode === m.id;
           return (
@@ -58,10 +58,15 @@ export default function PeriodControls({ date, onDateChange, periodMode, onPerio
                   setCustomOpen((v) => !v);
                 } else setCustomOpen(false);
               }}
-              className={`relative py-1 text-[12px] font-label font-medium transition-colors duration-state-change ${active ? 'text-[#F1F5F9]' : 'text-[#8E99A8] hover:text-[#F1F5F9]'}`}
+              className={`relative pb-2 sm:py-1 text-[11.5px] sm:text-[12px] font-label font-medium whitespace-nowrap transition-colors duration-state-change ${active ? 'text-[#F1F5F9]' : 'text-[#8E99A8] hover:text-[#F1F5F9]'}`}
             >
-              {m.labelKey ? t(m.labelKey) : m.label}
-              {active && <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-5 h-[2px] rounded-full bg-on-surface shadow-[0_0_10px_rgba(255,255,255,0.6)] transition-all duration-200" />}
+              {m.labelKey ? (<><span className="sm:hidden tracking-widest">···</span><span className="hidden sm:inline">{t(m.labelKey)}</span></>) : m.label}
+              {active && (
+                <>
+                  <span className="pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-[radial-gradient(ellipse_at_bottom,rgba(241,245,249,0.16)_0%,rgba(226,194,133,0.08)_45%,transparent_75%)]" />
+                  <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-3 sm:w-[14px] h-[2px] rounded-full bg-gradient-to-r from-[#F1F5F9] via-[#F7E7C6] to-[#E2C285] shadow-[0_0_8px_rgba(241,245,249,0.75),0_0_12px_rgba(226,194,133,0.45)]" />
+                </>
+              )}
             </button>
           );
         })}

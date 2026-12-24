@@ -45,40 +45,40 @@ export function createTelemetryRouter({ historyService, liveAggregator, sourceSt
       night: Number(req.query.nightRate) > 0 ? Number(req.query.nightRate) : DEFAULT_TARIFFS.night,
     };
 
+    const tzOffset = dongleClient.timezoneOffsetMinutes || 120;
+    const rangeStartTs = dayBoundsUtc(from, tzOffset).startTs;
+    const rangeEndTs = dayBoundsUtc(to, tzOffset).endTs;
+    const domain = { rangeStartTs, rangeEndTs, tzOffsetMinutes: tzOffset };
+
     try {
       const points = await historyService.getRangePoints(from, to, { session: req.session, maxDays: 62 });
       if (type === 'consumption') {
-        return res.json(buildConsumptionSeries(points, { fromDate: from, toDate: to, tariffs }));
+        return res.json({ ...buildConsumptionSeries(points, { fromDate: from, toDate: to, tariffs, tzOffsetMinutes: tzOffset }), ...domain });
       }
       if (type === 'uptime') {
         const state = sourceStateService.getCurrent();
-        const result = buildUptimeSeries(points, { dateStr: from, sourceState: state });
-        const { startTs } = dayBoundsUtc(from);
-        const { startTs: endTs } = dayBoundsUtc(to);
-        const span = Math.max(86400000, endTs - startTs);
-        if (span > 86400000) {
-          result.intervals = result.intervals.map((iv) => {
-            const sTs = parseLocalTimeToTs(iv.startTime, 120);
-            const endIvTs = sTs + iv.durationSec * 1000;
-            return { ...iv, startPct: Number((((sTs - startTs) / span) * 100).toFixed(3)), widthPct: Number((((Math.min(endIvTs, endTs) - sTs) / span) * 100).toFixed(3)) };
-          });
-        }
-        return res.json(result);
+        const result = buildUptimeSeries(points, { dateStr: from, sourceState: state, tzOffsetMinutes: tzOffset });
+        const span = Math.max(86400000, rangeEndTs - rangeStartTs);
+        result.intervals = result.intervals.map((iv) => {
+          const sTs = iv.startTs || parseLocalTimeToTs(iv.startTime, tzOffset);
+          const eTs = Math.min(rangeEndTs, iv.endTs || (sTs + iv.durationSec * 1000));
+          const startPct = Math.max(0, Math.min(100, ((sTs - rangeStartTs) / span) * 100));
+          const widthPct = Math.max(0, Math.min(100 - startPct, ((eTs - sTs) / span) * 100));
+          return { ...iv, startPct: Number(startPct.toFixed(3)), widthPct: Number(widthPct.toFixed(3)) };
+        });
+        return res.json({ ...result, ...domain });
       }
-      if (type === 'grid') {
+      if (type === 'grid' || type === 'bms' || type === 'thermal') {
         let health = null;
         try {
           const { live } = await liveAggregator.getLive({ session: req.session });
           const latestRow = dongleClient.cachedResult?.tableRow || {};
           health = calculateBatteryHealth(latestRow, live, { dongleEnabled: dongleClient.isConfigured() });
         } catch { /* optional card */ }
-        return res.json({ ...buildOutputGridSeries(points), batteryHealth: health });
-      }
-      if (type === 'bms') {
-        return res.json({ series: buildBmsChannelSeries(points) });
-      }
-      if (type === 'thermal') {
-        return res.json({ series: buildThermalChannelSeries(points) });
+        const payload = type === 'grid' ? buildOutputGridSeries(points)
+          : type === 'bms' ? { series: buildBmsChannelSeries(points) }
+          : { series: buildThermalChannelSeries(points) };
+        return res.json({ ...payload, batteryHealth: health, ...domain });
       }
       return res.status(400).json({ error: 'Unsupported series type' });
     } catch {
