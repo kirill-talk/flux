@@ -5,6 +5,10 @@ import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Typeface
+import android.text.SpannableString
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
 import android.util.TypedValue
 import android.widget.RemoteViews
 import com.flux.app.data.local.AppStore
@@ -50,7 +54,14 @@ object WidgetRenderer {
         val stale = lastError.isNotBlank() && hasSnapshot
         val emergency = schedule?.emergency?.active == true
 
-        val socText = if (soc >= 0) "$soc%" else context.getString(R.string.widget_placeholder_soc)
+        val socRaw = if (soc >= 0) "$soc%" else context.getString(R.string.widget_placeholder_soc)
+        val socText: CharSequence = SpannableString(socRaw).apply {
+            val pctIdx = socRaw.lastIndexOf('%')
+            if (pctIdx >= 0) {
+                setSpan(RelativeSizeSpan(0.72f), pctIdx, pctIdx + 1, SpannableString.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(StyleSpan(Typeface.NORMAL), pctIdx, pctIdx + 1, SpannableString.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
         val etaText: String
         val etaColor: Int
         when {
@@ -143,13 +154,12 @@ object WidgetRenderer {
                 setTextViewText(R.id.widget_flux_dot, "●")
                 setTextColor(R.id.widget_flux_dot, dotColor)
                 setTextViewText(R.id.widget_flux_status, statusLine)
-                setTextColor(R.id.widget_flux_status, palette.textSecondary)
+                setTextColor(R.id.widget_flux_status, palette.textPrimary)
                 setTextViewText(R.id.widget_flux_time, timeText)
                 setTextColor(R.id.widget_flux_time, palette.textSecondary)
                 setTextColor(R.id.widget_flux_btn_refresh, palette.textSecondary)
                 setTextViewText(R.id.widget_flux_end, endLine)
-                val darkBg = palette.bgRes == R.drawable.widget_flux_bg_dark
-                setTextColor(R.id.widget_flux_end, if (endLine.startsWith("Увімк")) Color.parseColor(if (darkBg) "#7BB8D4" else "#2A6B8A") else palette.textSecondary)
+                setTextColor(R.id.widget_flux_end, palette.textPrimary)
                 setImageViewBitmap(R.id.widget_flux_strip, stripBitmap)
 
                 if (isBig) {
