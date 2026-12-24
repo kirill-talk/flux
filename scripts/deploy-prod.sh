@@ -38,6 +38,12 @@ process.stdout.write(Object.entries(out).map(([k, v]) => `${k}=${v}`).join("\n")
 ' | ssh "$PROD_SSH" "cat > '$PROD_DIR/.env' && chmod 600 '$PROD_DIR/.env'"
 fi
 
+# Keep OUTAGE_GROUP in sync with local .env on existing Prod .env (deploys never overwrite other Prod secrets)
+LOCAL_OUTAGE_GROUP="$(grep -E '^OUTAGE_GROUP=' .env | tail -n1 | cut -d= -f2- || true)"
+if [ -n "$LOCAL_OUTAGE_GROUP" ]; then
+  ssh "$PROD_SSH" "grep -q '^OUTAGE_GROUP=' '$PROD_DIR/.env' && sed -i 's/^OUTAGE_GROUP=.*/OUTAGE_GROUP=$LOCAL_OUTAGE_GROUP/' '$PROD_DIR/.env' || echo 'OUTAGE_GROUP=$LOCAL_OUTAGE_GROUP' >> '$PROD_DIR/.env'"
+fi
+
 echo "Syncing source tree (clean sync of server/, shared/, src/, client/)..."
 ssh "$PROD_SSH" "rm -rf '$PROD_DIR/server' '$PROD_DIR/shared' '$PROD_DIR/src' '$PROD_DIR/client'"
 tar --exclude='node_modules' --exclude='dist' -cf - \
