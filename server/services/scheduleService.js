@@ -90,7 +90,10 @@ export function createScheduleService({ kvRepo, fetchImpl = fetch }) {
       const effectiveGroup = group || defaultGroup();
       let snap = getCachedSnapshot(effectiveGroup);
       const stale = !snap || Date.now() - snap.fetchedAtEpochMs >= DEFAULT_TTL_MS;
-      if (!snap || forceRefresh) {
+      const dayOf = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+      const snapDay = snap ? (snap.todayDate || dayOf(snap.fetchedAtEpochMs)) : null;
+      const dayRolled = Boolean(snapDay && snapDay !== dayOf(nowMs));
+      if (!snap || forceRefresh || dayRolled) {
         snap = (await refresh({ group: effectiveGroup, force: forceRefresh })) || snap;
       } else if (stale) {
         refresh({ group: effectiveGroup, force: true }).catch(() => {});

@@ -52,3 +52,18 @@ test('buildScheduleView formats countdown and off-until strings', () => {
   assert.match(view.headline, /Next in 5h 38m · 18:00–21:30/);
   assert.ok(Math.abs(view.nowPct - 51.5) < 1);
 });
+
+test('buildScheduleView rolls tomorrow into today after midnight by todayDate', () => {
+  const snap = {
+    group: '13.1', groups: ['13.1'], source: 'yasno', updatedAtEpochMs: 1, fetchedAtEpochMs: 1, todayDate: '2026-12-24',
+    today: fillGaps([{ startMin: 990, endMin: 1230, status: 'off' }]),
+    tomorrow: fillGaps([{ startMin: 0, endMin: 180, status: 'off' }, { startMin: 180, endMin: 360, status: 'on' }, { startMin: 360, endMin: 810, status: 'off' }]),
+    emergency: { active: false },
+  };
+  const nowMs = parseLocalTimeToTs('2026-12-25 00:30:00', 120);
+  const view = buildScheduleView(snap, nowMs);
+  assert.equal(view.nowStatus, 'off');
+  assert.equal(view.nextOn.time, '03:00');
+  assert.deepEqual(view.slots[0], { startMin: 0, endMin: 180, status: 'off' });
+  assert.equal(view.stale, true);
+});

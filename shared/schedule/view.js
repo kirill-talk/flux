@@ -16,14 +16,38 @@ function findSlotByStart(slots, startMin, status) {
   return (slots || []).find((s) => s.status === status && s.startMin === startMin) || null;
 }
 
+function kyivDateStr(nowMs) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(nowMs));
+}
+
 export function buildScheduleView(snapshot, nowMs = Date.now(), { stale = false } = {}) {
   if (!snapshot) return null;
   const minuteOfDay = kyivMinuteOfDay(nowMs);
-  const slots = merged(snapshot.today || []);
+  const curDate = kyivDateStr(nowMs);
+  const snapDate = snapshot.todayDate || (snapshot.fetchedAtEpochMs > 86400000 ? kyivDateStr(snapshot.fetchedAtEpochMs) : curDate);
+  const dayDiff = Math.round((Date.parse(`${curDate}T00:00:00Z`) - Date.parse(`${snapDate}T00:00:00Z`)) / 86400000);
+
+  let effToday = snapshot.today || [];
+  let effTomorrow = snapshot.tomorrow || null;
+  let rolledStale = false;
+  if (dayDiff >= 1 && dayDiff <= 3) {
+    // Cached snapshot belongs to a previous day: shift known tomorrow into today or drop stale day slots.
+    if (dayDiff === 1 && snapshot.tomorrow?.length) {
+      effToday = snapshot.tomorrow;
+      effTomorrow = null;
+    } else {
+      effToday = [];
+      effTomorrow = null;
+    }
+    rolledStale = true;
+  }
+
+  const effSnap = { ...snapshot, today: effToday, tomorrow: effTomorrow };
+  const slots = merged(effToday);
   const nowStatus = snapshot.emergency?.active ? 'emergency' : statusAt(slots, minuteOfDay);
 
-  const nextOffRaw = nextSlotStart(snapshot, minuteOfDay, 'off');
-  const nextOnRaw = nextSlotStart(snapshot, minuteOfDay, 'on');
+  const nextOffRaw = nextSlotStart(effSnap, minuteOfDay, 'off');
+  const nextOnRaw = nextSlotStart(effSnap, minuteOfDay, 'on');
   const toPoint = (raw) => (raw ? {
     dayOffset: raw.dayOffset,
     time: formatMinute(raw.minuteOfDay),
@@ -46,7 +70,7 @@ export function buildScheduleView(snapshot, nowMs = Date.now(), { stale = false 
     const untilText = curOff ? formatMinute(curOff.endMin) : (nextOn?.label || '—');
     headline = `Off now · until ${untilText}`;
   } else if (nextOff) {
-    const targetSlots = nextOff.dayOffset === 0 ? slots : merged(snapshot.tomorrow || []);
+    const targetSlots = nextOff.dayOffset === 0 ? slots : merged(effTomorrow || []);
     const offSlot = findSlotByStart(targetSlots, nextOff.minutesUntil + (nextOff.dayOffset === 0 ? minuteOfDay : (1440 - minuteOfDay)), 'off')
       || targetSlots.find((s) => s.status === 'off');
     const endText = offSlot ? formatMinute(offSlot.endMin) : '';
@@ -59,7 +83,7 @@ export function buildScheduleView(snapshot, nowMs = Date.now(), { stale = false 
     group: snapshot.group,
     groups: snapshot.groups || [],
     source: snapshot.source,
-    stale: Boolean(stale),
+    stale: Boolean(stale || rolledStale),
     updatedAt: snapshot.updatedAtEpochMs,
     fetchedAt: snapshot.fetchedAtEpochMs,
     minuteOfDay,
@@ -70,7 +94,7 @@ export function buildScheduleView(snapshot, nowMs = Date.now(), { stale = false 
     emergency: snapshot.emergency || { active: false },
     segments: stripSlots,
     slots,
-    tomorrow: snapshot.tomorrow || null,
+    tomorrow: effTomorrow,
     headline,
   };
 }

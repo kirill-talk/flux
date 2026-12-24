@@ -1,6 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import PeriodControls from '../../shared/ui/PeriodControls.jsx';
-import SegmentedBar from '../../shared/ui/SegmentedBar.jsx';
 import LockedFeature from '../../shared/ui/LockedFeature.jsx';
 import { useFluxStore } from '../../app/FluxContext.jsx';
 import { useSeriesQuery, useNow } from '../../shared/hooks/useFluxQueries.js';
@@ -41,23 +40,28 @@ export default function ConsumptionPage() {
 
       {q.isLoading && !q.data && <div className="skel h-3 w-36 my-1" />}
 
-      {/* Desktop chart card */}
-      <div className="hidden lg:flex flex-col flex-1 min-h-[360px] justify-between py-2">
-        <div className="flex items-center justify-between flex-wrap gap-2 mb-2">
-          <span className="micro-label">{t('cons.pulse')}</span>
-          <div className="flex items-center flex-wrap gap-2.5 text-[11.5px] font-label text-on-variant">
-            <span className="text-champagne">↑</span>
-            <Dot color="bg-champagne" label={t('metric.load')} /><Dot color="bg-sage" label={t('metric.charge')} /><Dot color="bg-muted" label={t('metric.inv')} />
-            <span className="mx-2 text-muted/60">|</span>
-            <span className="text-ice">↓</span>
-            <Dot color="bg-ice" label={t('metric.grid')} /><Dot color="bg-coral" label={t('metric.discharge')} />
-            <span className="mx-2 text-muted/60">|</span><span className="text-on-surface">—</span> SOC %
+      {/* Desktop chart — open canvas matching Stitch */}
+      <div className="hidden lg:flex flex-col w-full shrink-0 py-1 my-auto">
+        <div className="flex items-center justify-between flex-wrap gap-2 shrink-0">
+          <span className="font-label text-[12px] leading-4 font-medium tracking-[0.08em] text-[#BAC4D0] uppercase">{t('cons.pulse')}</span>
+          <div className="flex items-center flex-wrap gap-3.5 text-[12px] leading-4 font-label text-[#BAC4D0] tabular-nums">
+            <span className="inline-flex items-center gap-2.5">
+              <span className="text-[#BAC4D0]/65">↑</span>
+              <Dot color="bg-[#E2C285]" label={t('metric.load')} /><Dot color="bg-[#66B89A]" label={t('metric.charge')} /><Dot color="bg-[#8E9AAF]" label={t('metric.inv')} />
+            </span>
+            <span className="text-[#F1F5F9]/20">|</span>
+            <span className="inline-flex items-center gap-2.5">
+              <span className="text-[#BAC4D0]/65">↓</span>
+              <Dot color="bg-[#7BB8D4]" label={t('metric.grid')} /><Dot color="bg-[#D48C7B]" label={t('metric.discharge')} />
+            </span>
+            <span className="text-[#F1F5F9]/20">|</span>
+            <span className="inline-flex items-center gap-1.5"><span className="w-3 h-[1.5px] bg-[#F1F5F9]" />SOC %</span>
           </div>
         </div>
-        <div className="relative flex-1 flex items-center">
+        <div className="relative w-full mt-5">
           <EnergyPulseDesktop data={q.data} selectedIdx={selectedIdx} onSelect={setSelectedIdx} rangeDays={rangeDays} />
           {selectedBucket && (
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 z-30 w-[372px] max-w-[calc(100vw-48px)] pointer-events-none flex justify-center">
+            <div className="absolute -top-[10px] left-[54.5%] -translate-x-1/2 z-30 w-[372px] max-w-[calc(100vw-48px)] pointer-events-none flex justify-center">
               <div className="pointer-events-auto w-full flex justify-center"><ConsumptionTooltip bucket={selectedBucket} onClose={() => setSelectedIdx(null)} /></div>
             </div>
           )}
@@ -73,24 +77,24 @@ export default function ConsumptionPage() {
         />
       </div>
 
-      {/* KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 sm:gap-x-6 gap-y-4 sm:gap-y-6 border-t border-white/10 pt-4 lg:pt-5 mt-1 lg:mt-auto">
+      {/* KPIs — 4-column minimalist HUD row (no boxes/borders on desktop) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 lg:gap-x-12 gap-y-3.5 lg:gap-y-0 border-t border-white/10 lg:border-t-0 pt-3 lg:pt-0 mt-1 shrink-0 items-start">
         <Kpi title={t('cons.homeLoad')}>
           <Big value={Number(s.consumptionKwh || 0).toFixed(2)} unit="kWh" />
           <Sub>{t('metric.grid')} {s.gridImportKwh ?? 0} · {t('metric.inv')} {s.inverterLossKwh ?? 0} kWh</Sub>
         </Kpi>
         <Kpi title={t('cons.batteryFlow')}>
-          <Big value={netStr} unit="kWh" accent={netFlow < 0 ? 'text-sage' : 'text-champagne'} />
+          <Big value={netStr} unit="kWh" accent={netFlow < 0 ? 'text-[#66B89A]' : 'text-champagne'} unitAccent={netFlow < 0 ? 'text-[#66B89A]/80' : ''} />
           <Sub>{t('cons.charged')} +{s.batteryChargeKwh ?? 0} kWh</Sub>
         </Kpi>
         <Kpi title={t('cons.autonomy')}>
-          <Big value={`${s.autonomyPct ?? 0}%`} accent="text-sage" />
-          <SegmentedBar className="mt-3 max-w-[200px]" height={5} segments={[{ pct: s.batterySharePct || 0, color: '#8CCDB9' }, { pct: s.gridSharePct || 0, color: '#8FC5E8' }]} />
+          <Big value={`${s.autonomyPct ?? 0}%`} accent="text-[#66B89A]" />
+          <HudBar a={s.batterySharePct || 0} ca="#66B89A" cb="#7BB8D4" />
           <Sub>{t('metric.bat')} {s.batterySharePct ?? 0}% · {t('metric.grid')} {s.gridSharePct ?? 0}%</Sub>
         </Kpi>
         <Kpi title={t('cons.estCost')}>
           <Big value={Number(s.costTotalUah || 0).toFixed(2)} unit="₴" />
-          <SegmentedBar className="mt-3 max-w-[200px]" height={5} segments={[{ pct: costShareDay(s), color: '#E2C285' }, { pct: 100 - costShareDay(s), color: '#8FC5E8' }]} />
+          <HudBar a={costShareDay(s)} ca="#E2C285" cb="#7BB8D4" />
           <Sub>{t('common.day')} {Number(s.costDayUah || 0).toFixed(2)} ₴ · {t('common.night')} {Number(s.costNightUah || 0).toFixed(2)} ₴</Sub>
         </Kpi>
       </div>
@@ -103,22 +107,28 @@ function costShareDay(s) {
   return total > 0 ? ((s.costDayUah || 0) / total) * 100 : 50;
 }
 
+function HudBar({ a, ca, cb }) {
+  const pa = Math.max(0, Math.min(100, a));
+  return (
+    <div className="w-full h-1 rounded-full bg-[#1C2128] overflow-hidden flex items-stretch gap-[2px]">
+      <div className="h-full rounded-l-full" style={{ flex: `${pa} 1 0`, background: ca }} />
+      <div className="h-full rounded-r-full" style={{ flex: `${100 - pa} 1 0`, background: cb }} />
+    </div>
+  );
+}
 function Dot({ color, label }) {
   return <span className="inline-flex items-center gap-1.5"><span className={`w-1.5 h-1.5 rounded-full ${color}`} />{label}</span>;
 }
 function Kpi({ title, children }) {
-  return <div><div className="micro-label text-[10px] lg:text-[11px] mb-1.5">{title}</div>{children}</div>;
+  return <div className="flex flex-col gap-1 lg:gap-1.5"><div className="font-label text-[9.5px] lg:text-[12px] leading-4 font-medium tracking-[0.07em] text-[#BAC4D0] uppercase">{title}</div>{children}</div>;
 }
-function Big({ value, unit, accent = '' }) {
-  const unitCls = unit === '₴'
-    ? 'text-[18px] lg:text-[23px] font-medium text-on-variant ml-1 align-baseline'
-    : 'text-[12px] lg:text-[15px] font-normal text-on-variant ml-1';
+function Big({ value, unit, accent = '', unitAccent = '' }) {
   return (
-    <div className={`font-display text-[23px] sm:text-[28px] lg:text-[32px] 2xl:text-[38px] font-semibold tracking-tight tabular leading-none whitespace-nowrap ${accent || 'text-on-surface'}`}>
-      {value}{unit && <span className={unitCls}>{unit}</span>}
+    <div className={`font-display text-[24px] lg:text-[32px] font-semibold leading-none tabular-nums whitespace-nowrap ${accent || 'text-on-surface'}`}>
+      {value}{unit && <span className={`text-[14px] lg:text-[18px] font-normal ml-1 ${unitAccent || 'text-[#BAC4D0]'}`}>{unit}</span>}
     </div>
   );
 }
 function Sub({ children }) {
-  return <div className="text-[10px] lg:text-[12px] font-label text-on-variant/80 mt-1.5 tabular whitespace-nowrap">{children}</div>;
+  return <div className="text-[10px] lg:text-[12px] leading-4 font-label text-[#BAC4D0]/80 tabular-nums whitespace-nowrap">{children}</div>;
 }

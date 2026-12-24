@@ -129,7 +129,7 @@ export default function OverviewPage() {
           <div className="text-[11px] font-mono text-on-variant mt-1.5 tabular">{m.runtime.sub}</div>
         </div>
 
-        <OutageScheduleWidget schedule={m.schedule} className="hidden lg:block absolute bottom-7 right-9 xl:right-14 2xl:right-16 w-[204px] xl:w-[232px]" />
+        <OutageScheduleWidget schedule={m.schedule} className="hidden lg:flex absolute bottom-7 right-9 xl:right-14 2xl:right-16 w-[232px]" />
       </div>
 
       {/* Mobile PWA layout matching Stitch Mobile Overview */}

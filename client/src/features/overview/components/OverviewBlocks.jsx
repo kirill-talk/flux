@@ -1,6 +1,5 @@
 import React from 'react';
 import { Moon, Sun } from 'lucide-react';
-import SegmentedBar from '../../../shared/ui/SegmentedBar.jsx';
 import { fmtShortDur, fmtInt, fmtHMS } from '../../../shared/utils/format.js';
 
 export function OnGridDurationBlock({ m, className = '' }) {
@@ -9,23 +8,26 @@ export function OnGridDurationBlock({ m, className = '' }) {
   const hStr = fmtHMS(m.sessionSec);
   const hasDaily = m.d?.dailyGridSec !== null && m.d?.dailyGridSec !== undefined;
   return (
-    <div className={className}>
-      <div className="micro-label">{title}</div>
+    <section className={`flex flex-col gap-1.5 ${className}`}>
+      <span className="font-label text-[12px] leading-4 font-medium tracking-[1px] text-[#BAC4D0] uppercase">{title}</span>
       {ready ? (
-        <div className="font-display text-[24px] font-semibold text-on-surface tabular leading-none mt-1.5">{hStr}</div>
+        <div className="font-display text-[24px] leading-[30px] font-medium tracking-[-0.3px] text-[#F1F5F9] tabular-nums">{hStr}</div>
       ) : (
-        <div className="mt-2 h-7 w-32 skel" />
+        <div className="h-[30px] w-32 skel" />
       )}
-      <SegmentedBar
-        className="mt-2.5"
-        height={5}
-        segments={[{ pct: m.gridPct, color: '#7BB8D4', key: 'g' }, { pct: m.batPct, color: '#E2C285', key: 'b' }]}
-      />
-      <div className="flex items-center justify-between mt-2 text-[10.5px] lg:text-[11px] font-mono text-on-variant tabular">
-        <span className="inline-flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-ice" />{hasDaily ? `${m.t('hero.gridShort')} ${fmtShortDur(m.gridSec, m.lang)}` : `${m.t('hero.gridShort')} —`}</span>
-        <span className="inline-flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-champagne" />{hasDaily ? `${m.t('hero.batShort')} ${fmtShortDur(m.batSec, m.lang)}` : `${m.t('hero.batShort')} —`}</span>
+      <div className="w-full h-1.5 rounded-full bg-[#1B2027] p-px overflow-hidden flex gap-0.5">
+        <div className="h-full rounded-full bg-[#7BB8D4] transition-all duration-500" style={{ width: `${Math.max(0, Math.min(100, m.gridPct || 0))}%` }} />
+        <div className="h-full rounded-full bg-[#E2C285] transition-all duration-500" style={{ width: `${Math.max(0, Math.min(100, m.batPct || 0))}%` }} />
       </div>
-    </div>
+      <div className="flex items-center justify-between font-label text-[12px] leading-4 font-medium tracking-[1px] text-[#BAC4D0] tabular-nums">
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#7BB8D4] shrink-0" />{hasDaily ? `${m.t('hero.gridShort')} ${fmtShortDur(m.gridSec, m.lang)}` : `${m.t('hero.gridShort')} —`}
+        </span>
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#E2C285] shrink-0" />{hasDaily ? `${m.t('hero.batShort')} ${fmtShortDur(m.batSec, m.lang)}` : `${m.t('hero.batShort')} —`}
+        </span>
+      </div>
+    </section>
   );
 }
 
@@ -48,27 +50,36 @@ export function SolarBlock({ d, t, showConnector = true }) {
 }
 
 export function EnergyBalanceBlock({ d, t, className = '' }) {
-  const home = d?.homeW || 0;
-  const loss = d?.lossW || 0;
-  const batB = d?.batBalanceW || 0;
+  const home = Math.max(0, Math.round(d?.homeW || 0));
+  const loss = Math.max(0, Math.round(d?.lossW || 0));
+  const batB = Math.round(d?.batBalanceW || 0);
   const total = Math.max(1, home + loss + Math.abs(batB));
   const balanceW = d ? (d.energyBalanceW ?? (home + loss)) : null;
   const batLabel = batB < 0 ? `−${Math.abs(batB)}` : `${batB}`;
+  const batColor = batB >= 0 ? '#66B89A' : '#D48C7B';
   const segs = [
     { pct: (home / total) * 100, color: '#E2C285', key: 'h' },
     { pct: (loss / total) * 100, color: '#9AA5B4', key: 'i' },
-    { pct: (Math.abs(batB) / total) * 100, color: batB >= 0 ? '#66B89A' : '#D48C7B', key: 'b' },
+    { pct: (Math.abs(batB) / total) * 100, color: batColor, key: 'b' },
   ];
   return (
-    <div className={className}>
-      <div className="micro-label text-right text-[10.5px] lg:text-[11px]">{t('hero.energyBalance')}</div>
-      <div className="font-display text-[24px] lg:text-[26px] 2xl:text-[30px] font-semibold text-on-surface tabular leading-none mt-1.5 text-right">{balanceW !== null ? `${balanceW} W` : '—'}</div>
-      <SegmentedBar className="mt-2.5" height={5} segments={segs} />
-      <div className="flex items-center justify-end flex-wrap gap-x-2.5 gap-y-1 mt-2 text-[10px] lg:text-[10.5px] font-mono text-on-variant tabular">
-        <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-champagne" />{t('hero.shortHome')} {home} W</span>
-        <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-[#9AA5B4]" />{t('hero.shortInv')} {loss} W</span>
-        <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-coral" />{t('hero.shortBat')} {batLabel} W</span>
+    <section className={`flex flex-col items-end text-right gap-1.5 ${className}`}>
+      <span className="font-label text-[12px] leading-4 font-medium tracking-[1px] text-[#BAC4D0] uppercase">{t('hero.energyBalance')}</span>
+      {balanceW !== null ? (
+        <div className="font-display text-[24px] leading-[30px] font-medium tracking-[-0.3px] text-[#F1F5F9] tabular-nums">{balanceW} W</div>
+      ) : (
+        <div className="h-[30px] w-24 skel" />
+      )}
+      <div className="w-full h-1.5 rounded-full bg-[#1B2027] p-px overflow-hidden flex gap-0.5">
+        {segs.map((s) => (
+          <div key={s.key} className="h-full rounded-full transition-all duration-500" style={{ width: `${Math.min(100, Math.max(0, s.pct))}%`, background: s.color }} />
+        ))}
       </div>
-    </div>
+      <div className="w-full flex items-center justify-between font-label text-[11px] leading-4 text-[#BAC4D0] tabular-nums whitespace-nowrap">
+        <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-[#E2C285] shrink-0" />{t('hero.shortHome')} {home} W</span>
+        <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-[#9AA5B4] shrink-0" />{t('hero.shortInv')} {loss} W</span>
+        <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: batColor }} />{t('hero.shortBat')} {batLabel} W</span>
+      </div>
+    </section>
   );
 }

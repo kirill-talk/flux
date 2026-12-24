@@ -59,43 +59,41 @@ export default function UptimePage() {
       </div>
 
       {/* KPI grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 sm:gap-x-8 gap-y-4 lg:gap-y-5 lg:gap-x-12 shrink-0">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 sm:gap-x-8 gap-y-4 lg:gap-x-12 items-start shrink-0">
         <Kpi label={t('uptime.onGrid')}>
-          <Val accent="text-ice">{fmtShortDur(d.totalGridSec, lang)}</Val>
+          <Val accent="text-[#7BB8D4]">{fmtShortDur(d.totalGridSec, lang)}</Val>
           <Sub><span>{d.gridSharePct ?? 0}%</span><span className="hidden sm:inline"> · {t('uptime.import')}</span><span className="sm:hidden"> · </span> {(d.totalGridImportKwh ?? 0).toFixed(1)} kWh</Sub>
         </Kpi>
         <Kpi label={t('uptime.onBattery')}>
-          <Val accent="text-champagne">{fmtShortDur(d.totalBatterySec, lang)}</Val>
+          <Val accent="text-[#E2C285]">{fmtShortDur(d.totalBatterySec, lang)}</Val>
           <Sub>{d.batterySharePct ?? 0}% · {t('uptime.dischargeLabel')} {(d.totalBatteryDischargeKwh ?? 0).toFixed(2)} kWh</Sub>
         </Kpi>
         <Kpi label={t('uptime.gridOutages')}>
-          <div className="flex items-baseline gap-2">
-            <Val>{d.outagesCount ?? 0}</Val>
-            <span className="text-[11px] sm:text-[14px] font-label text-on-variant/80 tabular whitespace-nowrap">{d.significantOutagesCount ?? 0} ≥ 5m</span>
-          </div>
+          <Val>{d.outagesCount ?? 0}<span className="text-[14px] lg:text-[16px] font-normal text-[#BAC4D0]/80 ml-1.5 tabular-nums">{d.significantOutagesCount ?? 0} ≥ 5m</span></Val>
           <Sub>{t('uptime.longest')}: {fmtShortDur(d.longestBatterySec, lang)}</Sub>
         </Kpi>
         <Kpi label={t('uptime.currentStreak')}>
-          <Val accent={onBatStreak ? 'text-champagne' : ''}>{fmtHMS(streakSec)}</Val>
-          <div className="text-[10px] sm:text-[12px] font-label text-on-variant/80 mt-1.5 flex items-center gap-1.5 tabular whitespace-nowrap overflow-hidden">
-            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${onBatStreak ? 'bg-champagne' : 'bg-ice'}`} />
+          <Val accent={onBatStreak ? 'text-[#E2C285]' : 'text-[#7BB8D4]'}>{fmtHMS(streakSec)}</Val>
+          <div className="text-[10px] sm:text-[11.5px] lg:text-[12px] font-label text-[#BAC4D0]/80 mt-0.5 flex items-center gap-1.5 tabular-nums whitespace-nowrap overflow-hidden">
+            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${onBatStreak ? 'bg-[#E2C285]' : 'bg-[#7BB8D4]'}`} />
             <span className="sm:hidden">{onBatStreak ? t('uptime.battery') : t('uptime.grid')}</span>
             <span className="hidden sm:inline">{onBatStreak ? t('uptime.onBattery') : t('uptime.onGrid')}</span>
-            {onBatStreak && remSec ? ` · ~${fmtDurationSmart(remSec, lang)}` : ''}
+            {onBatStreak && remSec ? ` · ${t('uptime.remShort')} ~${fmtDurationSmart(remSec, lang)}` : ''}
           </div>
         </Kpi>
       </div>
 
       {/* Switching log */}
       <div className="flex-1 flex flex-col mt-1 min-h-0">
-        <div className="flex items-center justify-between gap-2 mb-2.5">
-          <div className="font-label text-[10px] lg:text-[11px] uppercase tracking-[0.1em] text-on-variant whitespace-nowrap">
-            {t('uptime.switchingLog')} <span className="text-on-variant/70 ml-1.5 normal-case tracking-normal font-normal tabular">{shown.length ? `${shown.length} ${t('uptime.of')} ${intervals.length}` : ''}</span>
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="flex items-center gap-2.5 whitespace-nowrap">
+            <span className="font-label text-[10px] lg:text-[12px] leading-4 font-medium uppercase tracking-[0.08em] text-[#BAC4D0]">{t('uptime.switchingLog')}</span>
+            <span className="font-label text-[10px] lg:text-[12px] text-[#BAC4D0]/70 tabular-nums">{shown.length ? `${shown.length} ${t('uptime.of')} ${intervals.length}` : ''}</span>
           </div>
-          <div className="flex items-center gap-3.5 text-[12px] font-label">
-            <div className="hidden sm:flex items-center gap-4 text-on-variant">
+          <div className="flex items-center gap-4 font-label">
+            <div className="hidden sm:flex items-center gap-3 text-[12px] text-[#BAC4D0]/75">
               {['all', 'battery', 'grid'].map((k) => (
-                <button key={k} type="button" onClick={() => { setSrcFilter(k); setPage(1); }} className={srcFilter === k ? 'text-on-surface font-medium' : 'hover:text-on-surface transition-colors'}>
+                <button key={k} type="button" onClick={() => { setSrcFilter(k); setPage(1); }} className={srcFilter === k ? 'text-[#F1F5F9] font-medium' : 'hover:text-[#F1F5F9] transition-colors'}>
                   {k === 'all' ? t('uptime.all') : k === 'battery' ? t('uptime.battery') : t('uptime.grid')}
                 </button>
               ))}
@@ -103,27 +101,23 @@ export default function UptimePage() {
             <button
               type="button"
               onClick={() => { setHideShort((v) => !v); setPage(1); }}
-              className={`glass-pill rounded-full px-3 py-1.5 inline-flex items-center gap-1.5 text-[11px] font-mono transition ${hideShort ? 'text-on-surface' : 'text-on-variant'}`}
+              className={`glass-pill rounded-full px-2.5 py-0.5 inline-flex items-center gap-1.5 font-label text-[11px] leading-4 transition ${hideShort ? 'text-[#F1F5F9]' : 'text-[#BAC4D0]'}`}
             >
-              <span className={`w-1.5 h-1.5 rounded-full ${hideShort ? 'bg-sage' : 'bg-muted'}`} />
+              <span className={`w-1.5 h-1.5 rounded-full ${hideShort ? 'bg-[#F1F5F9]' : 'bg-[#8E9AAF]'}`} />
               {t('uptime.hideShort')}
             </button>
           </div>
         </div>
 
         <div className="hidden lg:block">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="text-[11px] font-label tracking-wider uppercase text-on-variant/85 border-b border-white/12">
-                <th className="py-3 font-medium">{t('uptime.colSource')}</th><th className="py-3 font-medium">{t('uptime.colInterval')}</th><th className="py-3 font-medium">{t('uptime.colDuration')}</th>
-                <th className="py-3 font-medium">SOC Δ</th><th className="py-3 font-medium">{t('uptime.colLoad')}</th><th className="py-3 font-medium text-right">{t('uptime.colEnergy')}</th>
-              </tr>
-            </thead>
-            <tbody className="text-[14px] font-mono tabular">
-              {shown.map((iv, i) => <DesktopRow key={`${iv.startTime}-${i}`} iv={iv} t={t} lang={lang} datePrefix={datePrefix(iv)} />)}
-              {!shown.length && <tr><td colSpan={6} className="py-8 text-center text-on-variant text-sm">{t('uptime.noIntervals')}</td></tr>}
-            </tbody>
-          </table>
+          <div className="grid grid-cols-[1.2fr_1.15fr_1.35fr_1.35fr_1.2fr_1.15fr] items-center pb-2 border-b border-[#F1F5F9]/10 font-label text-[10px] uppercase tracking-[0.08em] text-[#BAC4D0]/75">
+            <span>{t('uptime.colSource')}</span><span>{t('uptime.colInterval')}</span><span>{t('uptime.colDuration')}</span>
+            <span>SOC Δ</span><span>{t('uptime.colLoad')}</span><span className="text-right">{t('uptime.colEnergy')}</span>
+          </div>
+          <div className="flex flex-col font-label text-[12.5px] tabular-nums">
+            {shown.map((iv, i) => <DesktopRow key={`${iv.startTime}-${i}`} iv={iv} t={t} lang={lang} datePrefix={datePrefix(iv)} />)}
+            {!shown.length && <div className="py-8 text-center text-[#BAC4D0] text-sm">{t('uptime.noIntervals')}</div>}
+          </div>
         </div>
 
         <div className="lg:hidden flex flex-col divide-y divide-white/[0.07] border-t border-white/[0.1]">
@@ -161,36 +155,43 @@ export default function UptimePage() {
   );
 }
 
+const GRID_ROW_COLS = 'grid-cols-[1.2fr_1.15fr_1.35fr_1.35fr_1.2fr_1.15fr]';
+
 function DesktopRow({ iv, t, lang, datePrefix }) {
-  const barW = Math.min(100, (iv.durationSec / (12 * 3600)) * 100);
+  const isBat = iv.mode === 'battery';
+  const colHex = isBat ? '#E2C285' : '#7BB8D4';
+  const barPx = Math.max(10, Math.min(110, Math.round((iv.durationSec / 3600) * 11)));
+  const chg = iv.batteryChargeKwh || 0;
+  const chgStr = chg === 0 ? '0' : chg.toFixed(2);
+  const energyText = isBat ? `−${(iv.batteryDischargeKwh || 0).toFixed(2)} kWh` : `+${chgStr} / ${(iv.gridImportKwh || 0).toFixed(2)} kWh`;
+  const deltaColor = iv.socDelta > 0 ? 'text-[#66B89A]' : iv.socDelta < 0 ? 'text-[#D48C7B]' : 'text-[#BAC4D0]';
   return (
-    <tr className="border-b border-white/[0.06] hover:bg-white/[0.035] transition-colors duration-state-change">
-      <td className="py-4 font-label text-[13.5px] font-medium text-on-surface whitespace-nowrap">
-        <span className={`inline-block w-2 h-2 rounded-full mr-2.5 ${iv.mode === 'battery' ? 'bg-champagne' : 'bg-ice'}`} />
-        {iv.mode === 'battery' ? t('uptime.onBattery') : t('uptime.onGrid')}
-      </td>
-      <td className="py-4 text-on-variant text-[14px] whitespace-nowrap">{datePrefix}{timeHM(iv.startTime)} – {timeHM(iv.endTime)}</td>
-      <td className="py-4 text-on-surface whitespace-nowrap">
-        {fmtShortDur(iv.durationSec, lang)}
-        <span className="inline-block align-middle ml-3 w-16 h-1.5 bg-white/5 rounded-full overflow-hidden">
-          <span className={`block h-full rounded-full transition-all duration-500 ${iv.mode === 'battery' ? 'bg-champagne' : 'bg-ice'}`} style={{ width: `${Math.max(5, barW)}%` }} />
-        </span>
-      </td>
-      <td className="py-4 text-on-surface whitespace-nowrap">{iv.startSoc}% → {iv.endSoc}% <span className={`ml-1.5 ${iv.socDelta >= 0 ? 'text-sage' : 'text-coral'}`}>{iv.socDelta >= 0 ? '+' : ''}{iv.socDelta}%</span></td>
-      <td className="py-4 text-on-variant whitespace-nowrap">{iv.avgLoadW} / {iv.maxLoadW} W</td>
-      <td className={`py-4 text-right font-medium whitespace-nowrap ${iv.mode === 'battery' ? 'text-champagne' : 'text-sage'}`}>
-        {iv.mode === 'battery' ? `−${iv.batteryDischargeKwh.toFixed(2)}` : `+${iv.gridImportKwh.toFixed(2)}`} kWh
-      </td>
-    </tr>
+    <div className={`grid ${GRID_ROW_COLS} items-center py-2.5 border-b border-[#F1F5F9]/[0.06] hover:bg-white/[0.025] transition-colors`}>
+      <span className="inline-flex items-center gap-2 text-[#F1F5F9] font-medium whitespace-nowrap">
+        <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: colHex }} />
+        <span>{isBat ? t('uptime.onBattery') : t('uptime.onGrid')}</span>
+      </span>
+      <span className="text-[#BAC4D0] whitespace-nowrap">{datePrefix}{timeHM(iv.startTime)} – {timeHM(iv.endTime)}</span>
+      <div className="flex items-center gap-2.5 whitespace-nowrap">
+        <span className="text-[#F1F5F9] min-w-12">{fmtShortDur(iv.durationSec, lang)}</span>
+        <span className="h-[3px] rounded-full transition-all duration-500" style={{ width: `${barPx}px`, background: colHex, opacity: 0.9 }} />
+      </div>
+      <div className="flex items-center gap-2 whitespace-nowrap">
+        <span className="text-[#BAC4D0]">{iv.startSoc}% → {iv.endSoc}%</span>
+        <span className={`font-medium ${deltaColor}`}>{iv.socDelta > 0 ? '+' : ''}{iv.socDelta}%</span>
+      </div>
+      <span className="text-[#BAC4D0] whitespace-nowrap">{iv.avgLoadW} / {iv.maxLoadW} W</span>
+      <span className="text-right text-[#F1F5F9] whitespace-nowrap">{energyText}</span>
+    </div>
   );
 }
 
 function Kpi({ label, children }) {
-  return <div className="flex flex-col gap-1"><div className="font-label text-[10px] lg:text-[11.5px] uppercase tracking-[0.08em] text-on-variant mb-0.5">{label}</div>{children}</div>;
+  return <div className="flex flex-col gap-1 lg:gap-1.5"><div className="font-label text-[10px] lg:text-[12px] leading-4 font-medium uppercase tracking-[0.07em] text-[#BAC4D0]">{label}</div>{children}</div>;
 }
 function Val({ children, accent = '' }) {
-  return <div className={`font-display text-[23px] sm:text-[28px] lg:text-[32px] 2xl:text-[38px] font-semibold tracking-tight tabular leading-none whitespace-nowrap ${accent || 'text-on-surface'}`}>{children}</div>;
+  return <div className={`font-display text-[23px] sm:text-[28px] lg:text-[32px] font-semibold leading-none tabular-nums whitespace-nowrap ${accent || 'text-[#F1F5F9]'}`}>{children}</div>;
 }
 function Sub({ children }) {
-  return <div className="text-[10px] sm:text-[11.5px] lg:text-[12px] font-label text-on-variant/80 mt-1 tabular whitespace-nowrap">{children}</div>;
+  return <div className="text-[10px] sm:text-[11.5px] lg:text-[12px] leading-4 font-label text-[#BAC4D0]/80 mt-0.5 tabular-nums whitespace-nowrap">{children}</div>;
 }

@@ -46,13 +46,15 @@ export function parseYasnoBlackout(root, group, fetchedAtEpochMs) {
   const emergencyActive = /mergency/i.test(status)
     || (status !== '' && status.toLowerCase() !== 'scheduleapplies' && slotsToday.length === 0);
 
+  const tSlots = tomorrowObj ? yasnoSlots(tomorrowObj) : [];
   return {
     group: selected,
     groups,
     updatedAtEpochMs: fetchedAtEpochMs,
     fetchedAtEpochMs,
+    todayDate: String(todayObj?.date || '').slice(0, 10) || null,
     today: slotsToday,
-    tomorrow: tomorrowObj ? fillGaps(yasnoSlots(tomorrowObj)) : null,
+    tomorrow: tSlots.length ? fillGaps(tSlots) : null,
     emergency: emergencyActive
       ? { active: true, message: status || null, sinceEpochMs: fetchedAtEpochMs }
       : { active: false, message: null, sinceEpochMs: null },
@@ -136,6 +138,7 @@ export function parseMirror(root, groupShort, fetchedAtEpochMs, todayWeekday = 1
     groups: sortedGroups(groups),
     updatedAtEpochMs: parseMirrorUpdate(fact.update) || fetchedAtEpochMs,
     fetchedAtEpochMs,
+    todayDate: new Date(fetchedAtEpochMs + 180 * 60000).toISOString().slice(0, 10),
     today: merged(todaySlots),
     tomorrow: tomorrowRaw ? merged(tomorrowRaw) : null,
     emergency: attentionText
@@ -152,6 +155,7 @@ export function normalizeCachedSnapshot(parsed) {
     groups: Array.isArray(parsed.groups) ? parsed.groups : [],
     updatedAtEpochMs: parsed.updatedAtEpochMs ?? null,
     fetchedAtEpochMs: parsed.fetchedAtEpochMs,
+    todayDate: parsed.todayDate || null,
     today: parsed.today,
     tomorrow: Array.isArray(parsed.tomorrow) ? parsed.tomorrow : null,
     emergency: parsed.emergency || { active: false, message: null, sinceEpochMs: null },
