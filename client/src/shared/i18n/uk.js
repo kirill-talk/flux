@@ -24,6 +24,7 @@ export default {
   'hero.daily': 'За добу',
   'hero.toCutoff': 'до 15% SOC',
   'hero.until': 'до',
+  'hero.remaining': 'Ще',
   'hero.outageSchedule': 'Графік відключень',
   'hero.inverter': 'Інвертор',
   'hero.shortHome': 'Дім',

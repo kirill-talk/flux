@@ -49,8 +49,16 @@ export default function OutageScheduleWidget({ schedule, className = '' }) {
     if (isOff) {
       const period = (curSlot ? currentOutagePeriod(schedule.slots || [], schedule.yesterday, schedule.tomorrow, mod, 'off') : null)
         || schedule.currentOutage;
-      if (period?.label) {
-        leftContent = <span className="text-[15px] font-medium text-[#F1F5F9]">{period.label}</span>;
+      const endRelMin = period ? period.endMin : (Number.isFinite(schedule.nextOn?.minutesUntil) ? mod + schedule.nextOn.minutesUntil : null);
+      const remainingMin = endRelMin !== null ? Math.max(1, endRelMin - mod) : null;
+      if (period?.label) rightContent = period.label;
+      if (remainingMin !== null) {
+        leftContent = (
+          <>
+            <span className="text-[#BAC4D0]">{t('hero.remaining')} </span>
+            <span className="text-[15px] font-medium text-[#F1F5F9]">{fmtDurMin(remainingMin, lang)}</span>
+          </>
+        );
       } else {
         leftContent = <span className="text-[#BAC4D0]">{t('hero.offGridState')}</span>;
       }

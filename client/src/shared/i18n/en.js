@@ -24,6 +24,7 @@ export default {
   'hero.daily': 'Daily',
   'hero.toCutoff': 'to 15% SOC',
   'hero.until': 'until',
+  'hero.remaining': 'Left',
   'hero.outageSchedule': 'Outage Schedule',
   'hero.inverter': 'Inverter',
   'hero.shortHome': 'Home',
