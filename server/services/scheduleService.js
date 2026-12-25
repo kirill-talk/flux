@@ -6,6 +6,32 @@ const MIRROR_URL = 'https://raw.githubusercontent.com/uapowerguardkit/outage-dat
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 const DEFAULT_TTL_MS = 30 * 60 * 1000;
 
+function kyivDayOf(ms) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+}
+
+function dayDiff(aStr, bStr) {
+  return Math.round((Date.parse(`${bStr}T00:00:00Z`) - Date.parse(`${aStr}T00:00:00Z`)) / 86400000);
+}
+
+/** Carry previous day's `today` (or existing same-day `yesterday`) into a fresh snapshot. */
+export function withYesterdaySlots(snap, cached) {
+  if (!snap) return snap;
+  if (Array.isArray(snap.yesterday) && snap.yesterday.length) return snap;
+  if (!cached || !Array.isArray(cached.today)) return { ...snap, yesterday: snap.yesterday || null };
+  if (snap.group && cached.group && snap.group !== cached.group) return { ...snap, yesterday: snap.yesterday || null };
+
+  const snapDate = snap.todayDate || kyivDayOf(snap.fetchedAtEpochMs || Date.now());
+  const cachedDate = cached.todayDate || kyivDayOf(cached.fetchedAtEpochMs || Date.now());
+  let yesterday = snap.yesterday || null;
+  if (dayDiff(cachedDate, snapDate) === 1) {
+    yesterday = cached.today;
+  } else if (cachedDate === snapDate && Array.isArray(cached.yesterday)) {
+    yesterday = cached.yesterday;
+  }
+  return { ...snap, yesterday };
+}
+
 export function createScheduleService({ kvRepo, fetchImpl = fetch }) {
   let inFlight = null;
 
@@ -47,7 +73,7 @@ export function createScheduleService({ kvRepo, fetchImpl = fetch }) {
     let lastErr = null;
     for (const attempt of attempts) {
       try {
-        const snap = await attempt();
+        const snap = withYesterdaySlots(await attempt(), kvRepo.get('schedule:last'));
         kvRepo.set('schedule:last', snap);
         return snap;
       } catch (err) { lastErr = err; }
@@ -75,7 +101,7 @@ export function createScheduleService({ kvRepo, fetchImpl = fetch }) {
       if (cachedHttp?.body) {
         try {
           const kind = kvRepo.get('schedule:http:' + YASNO_URL) ? 'yasno' : 'mirror';
-          const reparsed = parseFromBody(kind, cachedHttp.body, group);
+          const reparsed = withYesterdaySlots(parseFromBody(kind, cachedHttp.body, group), snap);
           if (reparsed.group === group) return reparsed;
         } catch { /* fall back to default cached group */ }
       }

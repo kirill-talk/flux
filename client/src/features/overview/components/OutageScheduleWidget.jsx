@@ -1,5 +1,6 @@
 import React from 'react';
 import { useFluxStore } from '../../../app/FluxContext.jsx';
+import { currentOutagePeriod } from '../../../../../shared/schedule/logic.js';
 
 const SEG_COLORS = { on: '#66B89A', off: '#D4958A', maybe: '#E2C285' };
 const pad2 = (n) => String(Math.max(0, n)).padStart(2, '0');
@@ -41,19 +42,15 @@ export default function OutageScheduleWidget({ schedule, className = '' }) {
     const curSlot = (schedule.slots || []).find((s) => mod >= s.startMin && mod < s.endMin && (isOff ? s.status === 'off' : true))
       || (schedule.slots || []).find((s) => mod >= s.startMin && mod < s.endMin);
 
-    if (curSlot) {
-      rightContent = isOff ? minToHM(curSlot.startMin) : `${minToHM(curSlot.startMin)}–${curEndTime(curSlot, schedule.tomorrow)}`;
+    if (curSlot && !isOff) {
+      rightContent = `${minToHM(curSlot.startMin)}–${curEndTime(curSlot, schedule.tomorrow)}`;
     }
 
     if (isOff) {
-      const untilTime = curSlot ? curEndTime(curSlot, schedule.tomorrow) : (schedule.nextOn?.time || '');
-      if (untilTime) {
-        leftContent = (
-          <>
-            <span className="text-[#BAC4D0]">{t('hero.until')} </span>
-            <span className="text-[15px] font-medium text-[#F1F5F9]">{untilTime}</span>
-          </>
-        );
+      const period = (curSlot ? currentOutagePeriod(schedule.slots || [], schedule.yesterday, schedule.tomorrow, mod, 'off') : null)
+        || schedule.currentOutage;
+      if (period?.label) {
+        leftContent = <span className="text-[15px] font-medium text-[#F1F5F9]">{period.label}</span>;
       } else {
         leftContent = <span className="text-[#BAC4D0]">{t('hero.offGridState')}</span>;
       }

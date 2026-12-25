@@ -108,6 +108,22 @@ export function toGpvKey(groupShort) {
   return g.startsWith('GPV') ? g : `GPV${g}`;
 }
 
+function mirrorYesterdaySlots(factData, todayKey, groupShort) {
+  const numToday = Number(todayKey);
+  let yKey = null;
+  for (const k of Object.keys(factData || {})) {
+    if (k === todayKey) continue;
+    if (Number.isFinite(numToday)) {
+      const nk = Number(k);
+      if (Number.isFinite(nk) && nk < numToday && (yKey === null || nk > Number(yKey))) yKey = k;
+    } else if (k < todayKey && (yKey === null || k > yKey)) {
+      yKey = k;
+    }
+  }
+  const hours = yKey !== null ? factData[yKey]?.[toGpvKey(groupShort)] : null;
+  return hours ? hourMapToSlots(hours) : null;
+}
+
 export function parseMirror(root, groupShort, fetchedAtEpochMs, todayWeekday = 1) {
   const schNames = root?.preset?.sch_names || {};
   let groups = Object.keys(schNames).map((k) => k.replace(/^GPV/, ''));
@@ -131,6 +147,7 @@ export function parseMirror(root, groupShort, fetchedAtEpochMs, todayWeekday = 1
     || hourMapToSlots(preset[String(todayWeekday)])
     || [];
   const tomorrowRaw = hourMapToSlots(preset[String(tomorrowWeekday)]);
+  const yesterdayRaw = mirrorYesterdaySlots(factData, todayKey, selectedShort);
   const attentionText = String(root?.attention?.text || '').trim();
 
   return {
@@ -141,6 +158,7 @@ export function parseMirror(root, groupShort, fetchedAtEpochMs, todayWeekday = 1
     todayDate: new Date(fetchedAtEpochMs + 180 * 60000).toISOString().slice(0, 10),
     today: merged(todaySlots),
     tomorrow: tomorrowRaw ? merged(tomorrowRaw) : null,
+    yesterday: yesterdayRaw ? merged(yesterdayRaw) : null,
     emergency: attentionText
       ? { active: true, message: attentionText, sinceEpochMs: fetchedAtEpochMs }
       : { active: false, message: null, sinceEpochMs: null },
@@ -158,6 +176,7 @@ export function normalizeCachedSnapshot(parsed) {
     todayDate: parsed.todayDate || null,
     today: parsed.today,
     tomorrow: Array.isArray(parsed.tomorrow) ? parsed.tomorrow : null,
+    yesterday: Array.isArray(parsed.yesterday) ? parsed.yesterday : null,
     emergency: parsed.emergency || { active: false, message: null, sinceEpochMs: null },
     source: parsed.source || 'cache',
   };

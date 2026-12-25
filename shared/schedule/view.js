@@ -1,4 +1,4 @@
-import { statusAt, nextSlotStart, minutesUntil, formatMinute, merged } from './logic.js';
+import { statusAt, nextSlotStart, minutesUntil, formatMinute, merged, currentOutagePeriod } from './logic.js';
 
 export function kyivMinuteOfDay(nowMs = Date.now()) {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -29,9 +29,11 @@ export function buildScheduleView(snapshot, nowMs = Date.now(), { stale = false 
 
   let effToday = snapshot.today || [];
   let effTomorrow = snapshot.tomorrow || null;
+  let effYesterday = Array.isArray(snapshot.yesterday) ? snapshot.yesterday : null;
   let rolledStale = false;
   if (dayDiff >= 1 && dayDiff <= 3) {
     // Cached snapshot belongs to a previous day: shift known tomorrow into today or drop stale day slots.
+    effYesterday = dayDiff === 1 ? (snapshot.today || null) : null;
     if (dayDiff === 1 && snapshot.tomorrow?.length) {
       effToday = snapshot.tomorrow;
       effTomorrow = null;
@@ -94,7 +96,9 @@ export function buildScheduleView(snapshot, nowMs = Date.now(), { stale = false 
     emergency: snapshot.emergency || { active: false },
     segments: stripSlots,
     slots,
+    yesterday: effYesterday,
     tomorrow: effTomorrow,
+    currentOutage: nowStatus === 'off' ? currentOutagePeriod(slots, effYesterday, effTomorrow, minuteOfDay, 'off') : null,
     headline,
   };
 }

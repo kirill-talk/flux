@@ -80,3 +80,43 @@ export function formatMinute(minuteOfDay) {
   const m = Math.max(0, minuteOfDay) % 60;
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
+
+function formatWrappedClock(relativeMin, isEnd = false) {
+  const r = Math.round(relativeMin);
+  if (isEnd && (r === 1440 || r === 0)) return r === 1440 ? '24:00' : '00:00';
+  const wrapped = ((r % 1440) + 1440) % 1440;
+  return `${String(Math.floor(wrapped / 60)).padStart(2, '0')}:${String(wrapped % 60).padStart(2, '0')}`;
+}
+
+/**
+ * Continuous period of the current status (`off` by default) on a 3-day timeline:
+ * yesterday (-1440..0), today (0..1440) and tomorrow (1440..2880), so periods crossing
+ * midnight from yesterday or into tomorrow are stitched into a single start–end range.
+ */
+export function currentOutagePeriod(todaySlots, yesterdaySlots, tomorrowSlots, minuteOfDay, status = 'off') {
+  if (!Array.isArray(todaySlots) || !todaySlots.length) return null;
+  const shift = (list, offset) => (Array.isArray(list) ? list : []).map((s) => ({
+    startMin: Number(s.startMin) + offset,
+    endMin: Number(s.endMin) + offset,
+    status: s.status,
+  }));
+  const timeline = merged([
+    ...shift(yesterdaySlots, -1440),
+    ...shift(todaySlots, 0),
+    ...shift(tomorrowSlots, 1440),
+  ]);
+  const now = Number(minuteOfDay);
+  const cur = timeline.find((s) => s.status === status && now >= s.startMin && now < s.endMin);
+  if (!cur) return null;
+  const startTime = formatWrappedClock(cur.startMin, false);
+  const endTime = formatWrappedClock(cur.endMin, true);
+  return {
+    startMin: cur.startMin,
+    endMin: cur.endMin,
+    startTime,
+    endTime,
+    crossesPrevDay: cur.startMin < 0,
+    crossesNextDay: cur.endMin > 1440,
+    label: `${startTime}–${endTime}`,
+  };
+}
