@@ -10,8 +10,8 @@ export default function RingGauge({
   const pIn = innerPct !== null ? Math.max(0, Math.min(100, Number(innerPct) || 0)) : 0;
   const pOut = outerPct !== null ? Math.max(0, Math.min(100, Number(outerPct) || 0)) : 0;
   const insetPct = innerRadius !== null ? ((152 - innerRadius + innerStroke / 2) / 304) * 100 : 12;
-  const accentMargin = 1.5; // pathLength units (5.4°) centerline margin on each side of the accent arc
-  const accentLen = Math.min(18, Math.max(0, (100 - pIn) - accentMargin * 2));
+  const accentMargin = 1.5; // pathLength units (5.4°) centerline margin on each side of the loss arc
+  const accentLen = Math.max(0, (100 - pIn) - accentMargin * 2); // loss share (100 - innerPct) inside the remainder
 
   return (
     <div className="relative select-none shrink-0" style={{ width: size, height: size }}>
@@ -46,7 +46,7 @@ export default function RingGauge({
         )}
         {innerPct !== null && accentArc && accentLen > 0.5 && (
           <circle
-            cx="152" cy="152" r={innerRadius} fill="none" stroke="#7BB8D4" strokeWidth={innerStroke}
+            cx="152" cy="152" r={innerRadius} fill="none" stroke="#9CA6B2" strokeWidth={innerStroke}
             strokeLinecap="round" pathLength={100}
             strokeDasharray={`${accentLen} 100`}
             transform={`rotate(${-90 + (pIn + accentMargin) * 3.6} 152 152)`}
