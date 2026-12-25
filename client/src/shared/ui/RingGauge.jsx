@@ -10,7 +10,7 @@ export default function RingGauge({
   const pIn = innerPct !== null ? Math.max(0, Math.min(100, Number(innerPct) || 0)) : 0;
   const pOut = outerPct !== null ? Math.max(0, Math.min(100, Number(outerPct) || 0)) : 0;
   const insetPct = innerRadius !== null ? ((152 - innerRadius + innerStroke / 2) / 304) * 100 : 12;
-  const accentMargin = 3; // pathLength units (10.8°) centerline margin on each side of the accent arc
+  const accentMargin = 1.5; // pathLength units (5.4°) centerline margin on each side of the accent arc
   const accentLen = Math.min(18, Math.max(0, (100 - pIn) - accentMargin * 2));
 
   return (
