@@ -2,6 +2,7 @@ package com.flux.app.data.local
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.flux.app.BuildConfig
 import com.flux.app.domain.BatteryConfig
 import com.flux.app.domain.BatteryState
 import com.flux.app.domain.OutageState
@@ -17,8 +18,8 @@ import com.flux.app.domain.ThemeMode
  */
 object AppStore {
 
-    const val DEFAULT_PROXY_URL = "https://flux.kidev.uk/api"
-    const val DEFAULT_SCHEDULE_GROUP = "13.1"
+    val DEFAULT_PROXY_URL: String = "${BuildConfig.FLUX_BASE_URL}/api"
+    const val DEFAULT_SCHEDULE_GROUP = "1.1"
     const val DEFAULT_DIRECT_BASE = "https://eu.luxpowertek.com"
 
     private const val PREFS_NAME = "luxpower_widget_prefs"

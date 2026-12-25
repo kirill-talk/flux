@@ -9,9 +9,25 @@ if (keystorePropsFile.exists()) {
     keystoreProps.load(new FileInputStream(keystorePropsFile))
 }
 
+def localProps = new Properties()
+def localPropsFile = rootProject.file("local.properties")
+if (localPropsFile.exists()) {
+    localProps.load(new FileInputStream(localPropsFile))
+}
+def cfg = { String key, String envKey, String fallback ->
+    def v = localProps.getProperty(key) ?: System.getenv(envKey)
+    return (v != null && !v.toString().trim().isEmpty()) ? v.toString().trim() : fallback
+}
+def fluxBaseUrl = cfg('flux.baseUrl', 'FLUX_APP_URL', 'https://flux.example.com').replaceAll('/+$', '')
+def fluxAppHost = new java.net.URI(fluxBaseUrl).host ?: 'flux.example.com'
+
 android {
     namespace 'com.flux.app'
     compileSdk 34
+
+    buildFeatures {
+        buildConfig true
+    }
 
     defaultConfig {
         applicationId "com.flux.app"
@@ -19,6 +35,10 @@ android {
         targetSdk 34
         versionCode 19
         versionName "2.1.6"
+        manifestPlaceholders = [appHost: fluxAppHost]
+        buildConfigField "String", "FLUX_BASE_URL", "\"${fluxBaseUrl}\""
+        buildConfigField "String", "FLUX_YASNO_URL", "\"${cfg('flux.yasnoUrl', 'OUTAGE_YASNO_URL', '')}\""
+        buildConfigField "String", "FLUX_MIRROR_URL", "\"${cfg('flux.mirrorUrl', 'OUTAGE_MIRROR_URL', '')}\""
     }
 
     signingConfigs {

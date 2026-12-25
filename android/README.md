@@ -1,23 +1,24 @@
-# Flux Android (`com.flux.app`) — TWA + виджет в одном приложении
+# Flux Android (`com.flux.app`) — WebView PWA + Widget in One App
 
-Один APK объединяет:
-- **PWA внутри полноэкранного WebView** (`MainActivity`) с адреса `https://flux.kidev.uk`. Весь интерфейс совпадает с мобильной версией сайта и **обновляется удалённо при деплое веб-клиента** — переустановка APK не требуется. Сессионные cookies живут в системном `CookieManager`, при потере сети на старте показывается кнопка «Повторити». (TWA через `TwaLauncher` ранее могла оставлять пользователя на стартовом экране `Loading energy telemetry` на лаунчерах HyperOS/MIUI — переведено на встроенный WebView.)
-- **Нативный виджет рабочего стола** (4×1 и адаптивный 4×2): SOC с мини-полоской, ETA (`~9г 11хв` / заряд), статус сети (`Немає з HH:mm` / `Світло є`), время обновления с кнопкой `↻`, время включения `Увімк. ~HH:mm` и полоса расписания на сутки с маркером текущего времени.
+One APK combines:
+- **PWA inside a fullscreen WebView** (`MainActivity`) loaded from `BuildConfig.FLUX_BASE_URL` (configured via `flux.baseUrl` in `android/local.properties`, `FLUX_APP_URL` env, or `PROD_PUBLIC_URL` from `.env` via `build-apk.sh`). The entire UI matches the mobile web app and **updates remotely on every web deploy** — reinstalling the APK is not required. Session cookies live in the system `CookieManager`; a retry button is shown if the network is unreachable on startup. (An earlier TWA via `TwaLauncher` could leave users stuck on `Loading energy telemetry` on HyperOS/MIUI launchers — replaced with the embedded WebView.)
+- **Native home-screen widget** (4×1 and adaptive 4×2): SOC with a mini-bar, ETA, grid status, update time with a `↻` refresh button, estimated grid-restore time, and a 24-hour outage schedule strip with a current-time marker.
 
-## Сборка и тесты (локально, без GitHub Actions)
+## Build and tests (local, no GitHub Actions)
 
-Требуются JDK 17 и Android SDK 34 (на машине разработки уже установлены rootless в `~/android-dev/jdk17` и `~/android-dev/sdk`).
+Requires JDK 17 and Android SDK 34 (on the dev machine installed rootless in `~/android-dev/jdk17` and `~/android-dev/sdk`).
 
 ```bash
-# Скрипт сам проверит/создаст релизный ключ (android/flux-release.keystore — НЕ КОММИТИТЬ, сохранить бэкап!),
-# сгенерирует ../assetlinks.json, прогонит unit-тесты и соберёт подписанный APK.
+# The script verifies/creates the release key (android/flux-release.keystore — DO NOT COMMIT, keep a backup!),
+# writes gitignored android/local.properties URLs from .env, generates ../assetlinks.json,
+# runs unit tests, and builds a signed APK.
 ../scripts/build-apk.sh
 
-# Публикация APK и assetlinks.json на Amsterdam Prod:
+# Publish APK and assetlinks.json to Cloud Prod:
 ../scripts/publish-apk.sh
 ```
 
-Ручной запуск Gradle:
+Manual Gradle invocation (URLs default to placeholders unless set in `android/local.properties` or env):
 
 ```bash
 export JAVA_HOME=$HOME/android-dev/jdk17
@@ -25,17 +26,17 @@ export ANDROID_HOME=$HOME/android-dev/sdk
 ./gradlew testDebugUnitTest assembleRelease
 ```
 
-Подписанный APK: `app/build/outputs/apk/release/app-release.apk` (также копируется в `../downloads/flux.apk`).
+Signed APK: `app/build/outputs/apk/release/app-release.apk` (also copied to `../downloads/flux.apk` by `build-apk.sh`).
 
-## Устройство модулей (все файлы ≤ 400 строк)
+## Module structure (all files ≤ 400 lines)
 
-- `MainActivity` — полноэкранный WebView PWA (`https://flux.kidev.uk`) с плавным сплэшем и кнопкой повтора при ошибке сети. Принимает `extra_launch_path` (`overview`, `uptime` и т.д.) и переключает соответствующий hash-маршрут PWA без перезагрузки страницы.
-- `BatteryWidgetProvider` — тонкий фасад `AppWidgetProvider`.
-- `WidgetRenderer`, `WidgetStripBitmap`, `WidgetPalette`, `WidgetIntents`, `WidgetWorkScheduler` — отрисовка, Canvas-полоса, цветовые схемы, PendingIntent и WorkManager.
-- `ui/WidgetConfigureActivity` — экран настроек виджета (при добавлении виджета на экран): логин/пароль Luxpower (шифруются в Android Keystore через `CredentialsStore`), URL прокси (`https://flux.kidev.uk/api` по сессионной cookie или старый `x-lux-cookie`) либо переключатель прямого подключения к Luxpower Cloud, очередь отключений и интервал фонового обновления.
+- `MainActivity` — fullscreen WebView PWA (`BuildConfig.FLUX_BASE_URL`) with a smooth splash and retry button on network errors. Accepts `extra_launch_path` (`overview`, `uptime`, etc.) and switches the corresponding PWA hash route without a full page reload.
+- `BatteryWidgetProvider` — thin `AppWidgetProvider` facade.
+- `WidgetRenderer`, `WidgetStripBitmap`, `WidgetPalette`, `WidgetIntents`, `WidgetWorkScheduler` — rendering, Canvas strip, color schemes, PendingIntents, and WorkManager scheduling.
+- `ui/WidgetConfigureActivity` — widget settings screen (shown when adding the widget): Luxpower login/password (encrypted via Android Keystore in `CredentialsStore`), proxy URL (`${BuildConfig.FLUX_BASE_URL}/api` by session cookie or legacy `x-lux-cookie`) or a direct Luxpower Cloud connection toggle, outage group and source mode, and background refresh interval.
 
-## Установка на телефон
+## Installing on a phone
 
-`applicationId` изменился на `com.flux.app` — старое приложение `Luxpower АКБ` и его виджет нужно удалить, затем установить новый `flux.apk` (разрешив установку из источника), добавить виджет **Flux** на рабочий стол и один раз ввести логин/пароль в окне его настройки.
+The `applicationId` is `com.flux.app` — remove any legacy app/widget package first, then install the new `flux.apk` (allowing install from unknown sources), add the **Flux** widget to the home screen, and enter login/password once in its configuration screen.
 
-Для полноэкранного TWA без адресной строки пакет должен быть подписан ключом, чей SHA-256 отпечаток записан в `assetlinks.json`, доступном на `https://flux.kidev.uk/.well-known/assetlinks.json`.
+For TWA/App Links verification without a browser address bar, the APK must be signed with the key whose SHA-256 fingerprint is published in `assetlinks.json` served at `https://<prod-domain>/.well-known/assetlinks.json`.

@@ -68,7 +68,7 @@ object WidgetRenderer {
             soc < 0 -> { etaText = ""; etaColor = palette.textSecondary }
             stale -> { etaText = "Дані старі"; etaColor = palette.textSecondary }
             state == BatteryState.CHARGING -> {
-                etaText = if (soc >= config.targetSoc) "Заряджено" else if (etaSeconds >= 0) BatteryEtaCalculator.formatDurationCompact(etaSeconds) else "Зарядка"
+                etaText = if (soc >= config.targetSoc) "Заряджено" else if (etaSeconds >= 0) BatteryEtaCalculator.formatDurationCompact(etaSeconds) else "Заряджання"
                 etaColor = Color.parseColor("#2E9E77")
             }
             state == BatteryState.DISCHARGING -> {

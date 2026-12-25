@@ -20,7 +20,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowInsetsControllerCompat
 
 /**
- * Single Flux app: hosts the live PWA from https://flux.kidev.uk inside a full-screen WebView.
+ * Single Flux app: hosts the live PWA (BuildConfig.FLUX_BASE_URL) inside a full-screen WebView.
  * UI updates remotely with every web deploy; session cookies persist in the app CookieManager.
  * Avoids TWA/Chrome hand-off hangs on OEM launchers (HyperOS/MIUI) and the static loading screen.
  */
@@ -28,7 +28,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_LAUNCH_PATH = "extra_launch_path"
-        const val BASE_URL = "https://flux.kidev.uk"
+        val BASE_URL: String = BuildConfig.FLUX_BASE_URL
     }
 
     private lateinit var webView: WebView
@@ -96,7 +96,7 @@ class MainActivity : AppCompatActivity() {
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url
-                if (url.host == "flux.kidev.uk") {
+                if (url.host == Uri.parse(BASE_URL).host) {
                     view.loadUrl(url.toString())
                     return true
                 }

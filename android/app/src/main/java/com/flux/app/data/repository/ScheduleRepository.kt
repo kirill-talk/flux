@@ -2,6 +2,7 @@ package com.flux.app.data.repository
 
 import android.content.Context
 import com.flux.app.BatteryWidgetProvider
+import com.flux.app.BuildConfig
 import com.flux.app.data.local.AppStore
 import com.flux.app.data.remote.ScheduleParsers
 import com.flux.app.domain.ErrorMapper
@@ -97,14 +98,16 @@ class ScheduleRepository(private val appContext: Context) {
         val now = System.currentTimeMillis()
         var lastError: Exception? = null
 
+        val yasnoUrl = BuildConfig.FLUX_YASNO_URL.trim()
+        val mirrorUrl = BuildConfig.FLUX_MIRROR_URL.trim()
         val attempts: List<() -> ScheduleSnapshot> = when (mode) {
-            ScheduleSourceMode.AUTO -> listOf(
-                { fetchYasno(group, now) },
-                { fetchMirror(MIRROR_URL, group, now, "mirror") }
-            )
-            ScheduleSourceMode.MIRROR_ONLY -> listOf(
-                { fetchMirror(MIRROR_URL, group, now, "mirror") }
-            )
+            ScheduleSourceMode.AUTO -> buildList {
+                if (yasnoUrl.isNotEmpty()) add({ fetchYasno(yasnoUrl, group, now) })
+                if (mirrorUrl.isNotEmpty()) add({ fetchMirror(mirrorUrl, group, now, "mirror") })
+            }
+            ScheduleSourceMode.MIRROR_ONLY -> buildList {
+                if (mirrorUrl.isNotEmpty()) add({ fetchMirror(mirrorUrl, group, now, "mirror") })
+            }
             ScheduleSourceMode.CUSTOM_URL -> listOf(
                 {
                     val url = AppStore.getScheduleCustomUrl(appContext).trim()
@@ -124,8 +127,7 @@ class ScheduleRepository(private val appContext: Context) {
         throw lastError ?: IOException("Немає доступного джерела графіка")
     }
 
-    private fun fetchYasno(group: String, now: Long): ScheduleSnapshot {
-        val url = YASNO_URL
+    private fun fetchYasno(url: String, group: String, now: Long): ScheduleSnapshot {
         val (body, etag) = fetchText(url)
         val root = JSONObject(body)
         val snapshot = ScheduleParsers.parseYasnoBlackout(root, group, now)
@@ -165,10 +167,6 @@ class ScheduleRepository(private val appContext: Context) {
     }
 
     companion object {
-        const val YASNO_URL =
-            "https://app.yasno.ua/api/blackout-service/public/shutdowns/regions/3/dsos/301/planned-outages"
-        const val MIRROR_URL =
-            "https://raw.githubusercontent.com/uapowerguardkit/outage-data-ua/main/data/dnipro.json"
         const val USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
         private const val STALE_MS = 50 * 60 * 1000L

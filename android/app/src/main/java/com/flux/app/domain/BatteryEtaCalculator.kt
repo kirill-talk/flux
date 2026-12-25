@@ -43,7 +43,7 @@ object BatteryEtaCalculator {
             BatteryState.CHARGING -> when {
                 soc >= config.targetSoc -> "Повна"
                 etaSeconds != null -> formatDurationCompact(etaSeconds)
-                else -> "Зарядка"
+                else -> "Заряджання"
             }
             BatteryState.DISCHARGING -> when {
                 soc - config.minSoc <= 0 -> "Розряджена"

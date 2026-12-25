@@ -14,13 +14,13 @@
   ],
   "agents": {
     "explore": {
-      "system": "Ищи локально через grep/glob, читай точечно read(offset, limit). Верни только ссылки путь:строка и вывод — максимум 10 строк всего ответа. Не вставляй код-блоки длиннее 2 строк. Не запускай других субагентов.",
+      "system": "Search locally with grep/glob and read targeted ranges with read(offset, limit). Return only path:line references and concise output — maximum 10 lines total. Do not paste code blocks longer than 2 lines. Do not spawn other subagents.",
       "permissions": [
         { "action": "subagent", "resource": "*", "effect": "deny" }
       ]
     },
     "general": {
-      "system": "Верни только ссылки путь:строка и краткий вывод — максимум 10 строк всего ответа. Не вставляй код-блоки длиннее 2 строк. Не запускай других субагентов.",
+      "system": "Return only path:line references and concise output — maximum 10 lines total. Do not paste code blocks longer than 2 lines. Do not spawn other subagents.",
       "permissions": [
         { "action": "subagent", "resource": "*", "effect": "deny" }
       ]

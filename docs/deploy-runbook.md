@@ -1,56 +1,65 @@
-# Runbook: деплой Flux, туннели Cloudflare и APK (без GitHub Actions)
+# Runbook: Deploying Flux, Cloudflare Tunnels, and APK (no GitHub Actions)
 
-## 1. Топология
+All deployment-specific values (domains, SSH target, VPS address, outage source URLs) are supplied via environment variables or local untracked files — never committed.
 
-- **Amsterdam Prod**: VPS `aether-prod` (`193.123.62.53`, пользователь `ubuntu`, SSH-ключ `~/.ssh/aether_oci` на машине разработки). На VPS стоит Docker, а внешний HTTPS обслуживает контейнер `aether-cloudflared` (удалённо управляемый туннель Cloudflare). Внешняя сеть туннеля — docker-сеть `aether_default`.
-- **Home Dev**: домашняя машина в WSL (`/home/local/projects/flux`), Docker-контейнер `flux-dev`, Traefik (`web` сеть) и локальный контейнер `cloudflared` (токен в `/home/local/traefik/.env`). Донгл Luxpower доступен по локальной сети `LUX_DONGLE_HOST` на TCP `8000`.
+## 1. Topology
 
-## 2. Настройка Public Hostname в Cloudflare (одноразово)
+- **Cloud Prod**: VPS reachable via SSH alias configured in `PROD_SSH` (or `~/.ssh/config`). On the VPS: `/opt/flux` project directory owned by the SSH user, Docker, and external HTTPS terminated by a `cloudflared` tunnel connector container (remotely managed Cloudflare tunnel). The tunnel attaches to an external Docker network shared with `flux-app`.
+- **Home Dev**: home machine running WSL, this repository checkout, Docker container `flux-dev`, Traefik (external `web` network), and a local `cloudflared` container (token stored in an external `.env` outside this repo). The Luxpower dongle is reachable on the LAN via `LUX_DONGLE_HOST` over TCP `8000`.
 
-Туннели работают с `TUNNEL_TOKEN` и получают ingress-правила из панели Cloudflare (токен запуска не умеет менять ingress через API). Нужны две записи в **Zero Trust → Networks → Tunnels → Public Hostname**:
+## 2. Public Hostname setup in Cloudflare (one-time)
 
-| Домен | К какому туннелю добавить | Service URL | Дополнительно |
+Tunnels run with `TUNNEL_TOKEN` and fetch ingress rules from the Cloudflare dashboard (a run token cannot modify ingress via API). Add two records in **Zero Trust → Networks → Tunnels → Public Hostname**:
+
+| Domain | Tunnel | Service URL | Notes |
 | :--- | :--- | :--- | :--- |
-| `flux-local.kidev.uk` | Локальный домашний туннель (тот, куда идёт `data-visualizer.kidev.uk`) | `http://traefik:80` | Публичный hostname тип HTTP. Traefik по заголовку `Host: flux-local.kidev.uk` направит запрос на контейнер `flux-dev:3001`. DNS CNAME создаётся панелью автоматически. |
-| `flux.kidev.uk` | Туннель на VPS Амстердама (`aether-cloudflared`) | `http://flux-app:3001` | Публичный hostname тип HTTP. Контейнер `flux-app` подключён к сети `aether_default`, поэтому cloudflared VPS достаёт его по имени контейнера. |
+| `<home-domain>` (`APP_DOMAIN`) | Home tunnel | `http://traefik:80` | HTTP public hostname. Traefik forwards requests with `Host: <home-domain>` to `flux-dev:3001` (matched by the `Host(\`${APP_DOMAIN}\`)` router label in `compose.yaml`). DNS CNAME is created automatically by the dashboard. |
+| `<prod-domain>` (`PROD_PUBLIC_URL`) | VPS tunnel | `http://flux-app:3001` | HTTP public hostname. `flux-app` is attached to the shared external Docker network, so `cloudflared` on the VPS reaches it by container name. |
 
-До добавления записи Cloudflare отвечает на домене своим `404 page not found` — это нормально. Проверка после добавления:
-`curl -s https://flux-local.kidev.uk/api/health` и `curl -s https://flux.kidev.uk/api/health` должны вернуть `{"ok":true,...}`.
+Before adding a record, Cloudflare serves its own `404 page not found` — that is expected. Verify after adding:
+`curl -s https://<home-domain>/api/health` and `curl -s https://<prod-domain>/api/health` should both return `{"ok":true,...}`.
 
-## 3. Деплой Home Dev (локально)
+## 3. Home Dev deployment (local)
+
+Set `APP_DOMAIN`, `LUX_DONGLE_HOST`, `LUX_DONGLE_SN`, `LUX_INVERTER_SN`, `RELAY_TOKEN`, `OUTAGE_GROUP`, and `OUTAGE_YASNO_URL` / `OUTAGE_MIRROR_URL` in local `.env` (see `.env.example`), then run:
 
 ```bash
 ./scripts/deploy-dev.sh
 ```
 
-Скрипт гоняет `check-sizes` + unit-тесты, делает `docker compose down` и `docker compose up -d --build` и ждёт `GET /api/health` на `:3001`. SQLite хранится в именованном volume `flux_flux-dev-data` — пересоздание контейнера историю и таймер `since_ts` не обнуляет. В `compose.yaml` также временно включён хост `data-visualizer.kidev.uk`.
+The script runs `check-sizes` + unit tests, runs `docker compose down` and `docker compose up -d --build`, and waits for `/api/health` on `:3001`. SQLite lives in the named volume `flux_flux-dev-data` — recreating the container preserves history and the `since_ts` timer.
 
-При отсутствии интернета дома PWA/интерфейс можно открыть по локальному адресу Home Dev (`http://<LAN-IP>:3001` или локальный DNS-адрес) — фронтенд и `/api` на одном origin, опрос донгла идёт по LAN напрямую без облака.
+When home internet is down, the PWA and API can be opened via Home Dev's LAN address (`http://<LAN-IP>:3001` or local DNS name): frontend and `/api` share one origin, and the dongle is polled directly over LAN without cloud access.
 
-## 4. Деплой Amsterdam Prod
+## 4. Cloud Prod deployment
 
-```bash
-./scripts/deploy-prod.sh              # с локальной проверкой npm run check-sizes + npm test
-./scripts/deploy-prod.sh --skip-verify # быстрый повторный выкат, если проверки уже пройдены
-```
-
-Что делает скрипт:
-1. Создаёт `/opt/flux` на VPS с владельцем `ubuntu`.
-2. Если `.env` на VPS ещё нет — генерирует его из локального `.env` (`LUX_ACCOUNT`, `LUX_PASSWORD`, `RELAY_TOKEN` и т.д.) и выставляет `FLUX_ROLE=prod`, `HOME_DONGLE_UPSTREAM_URL=https://flux-local.kidev.uk`, права `600`. Секреты передаются по stdin через SSH и не попадают в командную строку/логи.
-3. Чисто синхронизирует `server/`, `shared/`, `src/`, `client/` через `tar | ssh` (не затирая `.env` и БД).
-4. На VPS выполняет `docker compose -f compose.prod.yaml up -d --build` и проверяет health на `127.0.0.1:3002` (порт опубликован только на loopback VPS).
-
-Локальный `.env` Home Dev содержит `RELAY_TOKEN` (случайный hex). Prod `.env` получает **тот же** `RELAY_TOKEN` — без совпадения токена relay-эндпоинты отвечают `404`.
-
-## 5. Сборка и публикация Android APK
-
-JDK 17 (Corretto) и Android SDK 34 установлены локально в `~/android-dev/` без root. GitHub Actions не используются.
+Set `PROD_PUBLIC_URL` (public `https://<prod-domain>`), `HOME_DONGLE_UPSTREAM_URL` (`https://<home-domain>`), and `PROD_SSH` (SSH alias or `user@host`) in local `.env` (or export `PROD_SSH` in the shell):
 
 ```bash
-./scripts/build-apk.sh     # первый раз создаёт release keystore android/flux-release.keystore и keystore.properties (gitignored!)
-./scripts/publish-apk.sh   # собирает и загружает APK + assetlinks.json на Amsterdam Prod
+./scripts/deploy-prod.sh              # runs local check-sizes + npm test first
+./scripts/deploy-prod.sh --skip-verify # quick re-deploy when checks already passed
 ```
 
-- **Важно**: сохранить резервную копию `android/flux-release.keystore` и `android/keystore.properties` в безопасное место вне репозитория. Смена ключа ломает проверку TWA Digital Asset Links (в приложении появится адресная строка браузера) — при смене ключа обновляется `assetlinks.json` и `https://flux.kidev.uk/.well-known/assetlinks.json`.
-- Скрипт пишет `assetlinks.json` с пакетом `com.flux.app` и SHA-256 сертификата. На Home Dev этот файл смонтирован в контейнер (`./assetlinks.json:/app/assetlinks.json:ro`), на Prod `publish-apk.sh` копирует его в `/opt/flux/assetlinks.json`. Маршрут читает файл при каждом запросе — перезапуск контейнера не нужен.
-- Скачивание APK пользователями: `https://flux.kidev.uk/downloads/flux.apk` (ссылка также в `SettingsModal` по клику на иконку аккаунта `KI`). На телефоне `applicationId` новый (`com.flux.app`) — старое приложение/виджет `Luxpower АКБ` удалить, добавить виджет `Flux`, ввести логин/пароль в экране настройки виджета.
+What the script does:
+1. Creates `/opt/flux` (and `/opt/flux/downloads`) on the VPS via SSH (`PROD_SSH`, `PROD_DIR` overridable via env).
+2. If `.env` does not exist yet on the VPS, generates it from local `.env` (`LUX_ACCOUNT`, `LUX_PASSWORD`, `RELAY_TOKEN`, `PROD_PUBLIC_URL`, `HOME_DONGLE_UPSTREAM_URL`, etc.) with `FLUX_ROLE=prod` and permissions `600`. Secrets are piped over SSH stdin and never appear in command lines or logs.
+3. Syncs non-secret schedule and public URL settings (`OUTAGE_GROUP`, `OUTAGE_YASNO_URL`, `OUTAGE_MIRROR_URL`, `PROD_PUBLIC_URL`, `HOME_DONGLE_UPSTREAM_URL`) from local `.env` into the existing Prod `.env`, leaving other Prod secrets untouched.
+4. Cleanly syncs `server/`, `shared/`, `src/`, `client/` via `tar | ssh` (does not touch `.env` or the database).
+5. Runs `docker compose -f compose.prod.yaml up -d --build` on the VPS and checks health on `127.0.0.1:3002` (published on loopback only).
+
+Local Home Dev `.env` and Prod `.env` share the same `RELAY_TOKEN` — without matching tokens, relay endpoints return `404`.
+
+## 5. Building and publishing the Android APK
+
+JDK 17 and Android SDK 34 are installed locally under `~/android-dev/` (rootless). GitHub Actions are not used.
+
+Before building, set `PROD_PUBLIC_URL` (used for WebView `BASE_URL` and default proxy API URL) and `OUTAGE_YASNO_URL` / `OUTAGE_MIRROR_URL` (optional YASNO schedule endpoints for the widget's direct schedule mode) in local `.env`. `scripts/build-apk.sh` writes them into gitignored `android/local.properties` (`flux.baseUrl`, `flux.yasnoUrl`, `flux.mirrorUrl`). You can also edit `android/local.properties` directly.
+
+```bash
+./scripts/build-apk.sh     # creates android/flux-release.keystore + keystore.properties on first run (gitignored!)
+./scripts/publish-apk.sh   # builds and uploads APK + assetlinks.json to Cloud Prod
+```
+
+- **Important**: back up `android/flux-release.keystore` and `android/keystore.properties` somewhere safe outside the repository. Changing the key breaks TWA/WebView Digital Asset Links — if the key ever changes, regenerate and upload `assetlinks.json`.
+- The script writes `assetlinks.json` with package `com.flux.app` and the certificate SHA-256 fingerprint. On Home Dev it is bind-mounted into the container (`./assetlinks.json:/app/assetlinks.json:ro`); on Prod `publish-apk.sh` copies it to `/opt/flux/assetlinks.json`. The route reads the file on each request — no container restart needed.
+- APK download URL: `https://<prod-domain>/downloads/flux.apk` (also linked in `SettingsModal` via the account icon). On first install with a new `applicationId` (`com.flux.app`), remove any legacy widget app, add the **Flux** widget to the home screen, and enter Luxpower login/password once in its settings.

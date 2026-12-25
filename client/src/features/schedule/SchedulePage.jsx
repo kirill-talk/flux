@@ -10,7 +10,7 @@ export default function SchedulePage() {
   return (
     <div className="flex-1 flex flex-col items-center justify-center px-6 py-16 text-center">
       <div className="glass-panel rounded-2xl p-8 max-w-md w-full">
-        <div className="text-xl font-semibold text-on-surface">Flux · График отключений</div>
+        <div className="text-xl font-semibold text-on-surface">Flux · Outage Schedule</div>
         <p className="text-xs text-on-variant mt-2">
           Detailed schedule page slot reserved for upcoming design. Queue: {data?.group || '—'} · source: {data?.source || 'cache'}.
         </p>

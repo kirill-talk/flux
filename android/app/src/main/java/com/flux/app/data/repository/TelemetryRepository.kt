@@ -218,9 +218,9 @@ class TelemetryRepository(
 
     companion object {
         fun stateLabel(state: BatteryState): String = when (state) {
-            BatteryState.CHARGING -> "Зарядка"
-            BatteryState.DISCHARGING -> "Разрядка"
-            BatteryState.IDLE -> "Ожидание"
+            BatteryState.CHARGING -> "Заряджання"
+            BatteryState.DISCHARGING -> "Розрядка"
+            BatteryState.IDLE -> "Очікування"
         }
     }
 }

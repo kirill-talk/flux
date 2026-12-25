@@ -32,7 +32,7 @@ if [ ! -f "$KEYS_PROPS" ]; then
     "$JAVA_HOME/bin/keytool" -genkeypair -v \
       -keystore "$KEYSTORE_FILE" -alias flux -keyalg RSA -keysize 2048 -validity 10000 \
       -storepass "$STORE_PASS" -keypass "$STORE_PASS" \
-      -dname "CN=Flux, OU=Mobile, O=Flux, L=Dnipro, ST=Dnipro, C=UA" >/dev/null
+      -dname "CN=Flux, OU=Mobile, O=Flux" >/dev/null
     cat > "$KEYS_PROPS" <<EOF
 storeFile=$KEYSTORE_FILE
 storePassword=$STORE_PASS
@@ -61,6 +61,31 @@ cat > "$ROOT_DIR/assetlinks.json" <<EOF
 }]
 EOF
 echo "assetlinks.json written for fingerprint: $SHA256"
+
+# Inject deployment-specific URLs from local .env into gitignored local.properties
+node --input-type=module -e '
+import fs from "node:fs";
+const envText = fs.existsSync(".env") ? fs.readFileSync(".env", "utf8") : "";
+const env = Object.fromEntries(envText.split(/\r?\n/)
+  .filter(l => l && !l.startsWith("#") && l.includes("="))
+  .map(l => { const i = l.indexOf("="); return [l.slice(0, i).trim(), l.slice(i + 1).trim()]; }));
+const appDomain = (env.APP_DOMAIN || "").replace(/^https?:\/\//, "");
+const baseUrl = (process.env.FLUX_APP_URL || env.PROD_PUBLIC_URL || (appDomain ? `https://${appDomain}` : "")).replace(/\/+$/, "");
+const pairs = {
+  ...(baseUrl ? { "flux.baseUrl": baseUrl } : {}),
+  ...(env.OUTAGE_YASNO_URL ? { "flux.yasnoUrl": env.OUTAGE_YASNO_URL } : {}),
+  ...(env.OUTAGE_MIRROR_URL ? { "flux.mirrorUrl": env.OUTAGE_MIRROR_URL } : {}),
+};
+const p = "android/local.properties";
+let text = fs.existsSync(p) ? fs.readFileSync(p, "utf8") : "";
+for (const [k, v] of Object.entries(pairs)) {
+  const line = `${k}=${v}`;
+  text = text.match(new RegExp(`^${k}=`, "m"))
+    ? text.replace(new RegExp(`^${k}=.*$`, "m"), line)
+    : text.replace(/\n?$/, "\n") + line + "\n";
+}
+fs.writeFileSync(p, text);
+'
 
 cd "$ANDROID_DIR"
 chmod +x ./gradlew

@@ -19,9 +19,12 @@ export function createApp(ctx, options = {}) {
   app.use(express.json({ limit: '64kb' }));
   app.use(morgan('tiny', { skip: (req) => req.path === '/api/health' }));
 
+  const appOrigins = [process.env.APP_DOMAIN, process.env.PROD_PUBLIC_URL]
+    .map((s) => (s || '').trim()).filter(Boolean)
+    .map((s) => (s.startsWith('http') ? s : `https://${s}`));
   const extraOrigins = (process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
   const allowedSet = new Set([
-    'https://flux.kidev.uk', 'https://flux-local.kidev.uk',
+    ...appOrigins,
     'http://localhost:5173', 'http://127.0.0.1:5173',
     ...extraOrigins,
   ]);

@@ -22,7 +22,7 @@ services:
       - web
     labels:
       - 'traefik.enable=true'
-      - 'traefik.http.routers.flux-local.rule=Host(`${APP_DOMAIN:-flux-local.kidev.uk}`) || Host(`data-visualizer.kidev.uk`)'
+      - 'traefik.http.routers.flux-local.rule=Host(`${APP_DOMAIN:-localhost}`)'
       - 'traefik.http.routers.flux-local.entrypoints=web'
       - 'traefik.http.services.flux-local.loadbalancer.server.port=3001'
 
