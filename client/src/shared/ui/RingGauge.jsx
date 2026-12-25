@@ -10,6 +10,8 @@ export default function RingGauge({
   const pIn = innerPct !== null ? Math.max(0, Math.min(100, Number(innerPct) || 0)) : 0;
   const pOut = outerPct !== null ? Math.max(0, Math.min(100, Number(outerPct) || 0)) : 0;
   const insetPct = innerRadius !== null ? ((152 - innerRadius + innerStroke / 2) / 304) * 100 : 12;
+  const accentMargin = 3; // pathLength units (10.8°) centerline margin on each side of the accent arc
+  const accentLen = Math.min(18, Math.max(0, (100 - pIn) - accentMargin * 2));
 
   return (
     <div className="relative select-none shrink-0" style={{ width: size, height: size }}>
@@ -42,12 +44,12 @@ export default function RingGauge({
             style={glow ? { filter: `drop-shadow(0 0 6px ${innerColor}40)` } : undefined}
           />
         )}
-        {innerPct !== null && accentArc && pIn < 96 && (
+        {innerPct !== null && accentArc && accentLen > 0.5 && (
           <circle
             cx="152" cy="152" r={innerRadius} fill="none" stroke="#7BB8D4" strokeWidth={innerStroke}
             strokeLinecap="round" pathLength={100}
-            strokeDasharray={`${Math.min(18, Math.max(0, 100 - pIn - 4))} 100`}
-            transform={`rotate(${-90 + pIn * 3.6 + 2} 152 152)`}
+            strokeDasharray={`${accentLen} 100`}
+            transform={`rotate(${-90 + (pIn + accentMargin) * 3.6} 152 152)`}
           />
         )}
       </svg>
