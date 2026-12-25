@@ -19,7 +19,7 @@ export default function InverterRingHero({ d, size = 'clamp(200px, 22vw, 324px)'
       outerStroke={compact ? 4.5 : 2.75}
       innerPct={eff}
       innerColor="#E2C285"
-      accentArc={d?.isGridOnline}
+      accentArc={d?.efficiencyPct != null}
       innerTrackColor="#1D222A"
       innerStroke={compact ? 5.6 : 6}
       innerRadius={122}
