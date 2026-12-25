@@ -1,64 +1,66 @@
 # Flux
 
-Мониторинг инвертора **Luxpower SNA 6000** и пачки **3× Dyness B4850** (7.2 кВт·ч номинал / 6.12 кВт·ч полезного запаса выше отсечки 15% SOC): живой поток энергии, баланс и КПД инвертора, расписание отключений, история нагрузки, автономность и 90 параметров телеметрии.
+Monitoring and analytics for a **Luxpower hybrid inverter** and **battery storage system**: live energy flow, power balance and inverter efficiency, battery state of charge and health, outage schedule, load history, runtime autonomy, and up to 90 telemetry parameters.
 
-Приложение — **PWA** с удалённым обновлением интерфейса и **единое Android-приложение** (`MainActivity` с полноэкранным WebView той же PWA + нативный виджет рабочего стола).
+The hardware layer is flexible: the battery bank can have a different number of packs, capacity, and brand, and the inverter model is not hardcoded in the application overview.
 
-## Среды и адреса
+Flux ships as a **PWA** with remote UI updates and a **single Android app** (`MainActivity` hosting the same PWA in a fullscreen WebView plus a native home-screen widget).
 
-| Среда | Адрес | Назначение |
+## Environments
+
+| Environment | Address | Purpose |
 | :--- | :--- | :--- |
-| **Amsterdam Prod** | `https://flux.kidev.uk` | Постоянно доступный сервер на VPS в Амстердаме. Хостит PWA и Prod backend + SQLite. Живые данные донгла получает через Cloudflare Tunnel с Home Dev; при недоступности дома/туннеля переключается на Luxpower Cloud. История накапливается в собственной SQLite и дозаполняется из облака. |
-| **Home Dev (локальный сервер)** | `https://flux-local.kidev.uk` (через Traefik + Cloudflare Tunnel) и `http://<LAN-IP>:3001` в домашней сети | Опрашивает донгл напрямую по LAN (`Modbus 0x04`, строго read-only) каждые 15 с, пишет SQLite. Работает и раздаёт приложение внутри локальной сети **даже при отсутствии интернета**. |
-| **Облачный запасной прокси** | `https://luxpower-proxy.kirill-talk.workers.dev/api` | Существующий Cloudflare Worker (`cloudflare-worker/worker.js`) — без изменения URL. |
+| **Amsterdam Prod** | `https://flux.kidev.uk` | Always-on VPS server in Amsterdam. Hosts the PWA and Prod backend + SQLite. Receives live dongle data from Home Dev via a Cloudflare Tunnel; falls back to Luxpower Cloud if Home Dev or the tunnel is unreachable. Accumulates its own history in SQLite and backfills daily tables from the cloud. |
+| **Home Dev (local server)** | `https://flux-local.kidev.uk` (via Traefik + Cloudflare Tunnel) and `http://<LAN-IP>:3001` on the local network | Polls the inverter dongle directly over LAN (`Modbus 0x04`, strictly read-only) every 15 seconds and writes to SQLite. Serves the app inside the LAN **even without internet access**. |
+| **Cloud fallback proxy** | `https://luxpower-proxy.kirill-talk.workers.dev/api` | Cloudflare Worker (`cloudflare-worker/worker.js`) used as a cloud API proxy. |
 
-## Источники данных и бейджи
+## Data Sources & Status Badges
 
-- **`LAN` в шапке** означает, что приложение получает свежие данные с физического донгла (`source === 'dongle'`) — напрямую по LAN или ретранслированно через туннель. **`CLOUD`** — данные из Luxpower Cloud. При потере связи с обоими показывается последний кэш с меткой времени.
-- **Время работы от сети/батареи** считается с момента последнего переключения (`powerSource.sinceTs` в SQLite) и **не сбрасывается в 00:00** и при перезапуске контейнера.
-- **PV** сейчас отсутствуют — на схеме блок Solar показывает `0 W / Night · Standby`, график потребления строится строго по рядам `Load / Charge / Inv` и `Grid / Discharge` + линия `SOC`.
+- **`LAN` badge** means the app is receiving fresh data from the physical dongle (`source === 'dongle'`) — either directly over LAN or relayed through Home Dev and the tunnel. **`CLOUD`** means data comes from Luxpower Cloud. If both are unreachable, the last cached snapshot is shown with its timestamp.
+- **Grid / battery runtime timer** counts from the last power-source switch (`powerSource.sinceTs` in SQLite) and **does not reset at 00:00** or on container restarts.
+- **PV (solar)** is optional: when no PV array is connected, the Solar block shows `0 W` and consumption charts are built from the `Load / Charge / Inv` and `Grid / Discharge` series plus the `SOC` line.
 
-## Авторизация и приватность
+## Authentication & Privacy
 
-- **Без входа**: публичный `Overview` (текущие мощности, SOC, напряжения, режим инвертора, ближайшие плановые отключения и таймер текущего источника) и публичный `GET /api/schedule`.
-- **Гостевой доступ** (отдельный блок «Гостевой доступ» в окне входа — только гостевой пароль, без логина Luxpower): сессия с ролью `viewer`, задаётся переменной `FLUX_VIEWER_PASSWORD` в `.env` сервера. Открывает `Consumption`, `Uptime`, `Diagnostics` и live-данные, но **не** открывает `Logs` (90 параметров) и экспорт CSV (на сервере `/api/telemetry/table` и `/export.csv` отдают `403` для роли `viewer`, плюс защита от подбора пароля).
-- **После входа** (логин/пароль Luxpower): полный доступ — `Consumption`, `Uptime`, `Diagnostics`, `Logs` (история нагрузки, точные интервалы переключений, 90 параметров, CSV, периоды `7D/30D/Custom`).
-- Сессия хранится в серверной памяти и `HttpOnly` cookie `flux_session`. Luxpower cookie не попадает в `localStorage` браузера. Доступ не зависит от заголовка `Origin`.
+- **Public (no sign-in)**: public `Overview` (current power flows, SOC, voltages, inverter mode, upcoming planned outages, and current source timer) and public `GET /api/schedule`.
+- **Guest access** (separate "Guest access" block in the sign-in dialog — guest password only, no Luxpower account needed): creates a `viewer` session configured via `FLUX_VIEWER_PASSWORD` in the server `.env`. Opens `Consumption`, `Uptime`, `Diagnostics`, and live data, but **does not** grant access to `Logs` (90 parameters) or CSV export (`/api/telemetry/table` and `/export.csv` return `403` for the `viewer` role, with brute-force protection).
+- **Owner sign-in** (Luxpower account credentials): full access — `Consumption`, `Uptime`, `Diagnostics`, `Logs` (load history, exact switch intervals, 90 parameters, CSV export, `7D/30D/Custom` periods).
+- Sessions are stored server-side and referenced by an `HttpOnly` cookie `flux_session`. Luxpower cookies are never stored in browser `localStorage`. Access control never relies on the `Origin` header. Public responses never expose serial numbers, account/plant identifiers, or dongle/tunnel network details.
 
-## Android: одно приложение (WebView PWA + виджет)
+## Android: Single App (WebView PWA + Widget)
 
-- `applicationId`: `com.flux.app`, папка `android/`.
-- Иконка приложения открывает полноэкранный WebView (`MainActivity`) с адресом `https://flux.kidev.uk` — интерфейс обновляется удалённо вместе с серверным деплоем PWA, переустанавливать APK не нужно. Сессия хранится в cookie `CookieManager` приложения, при обрыве сети на старте выводится кнопка «Повторити» вместо зависшего экрана загрузки.
-- Виджет (4×1 / 4×2) обновляется нативно через WorkManager независимо от открытого окна и показывает SOC с мини-баром, ETA (`~9г 11хв`), статус сети (`Немає з HH:mm` по серверному `powerSource.sinceTs` / `Світло є`), время последнего среза, `Увімк. ~HH:mm` и полосу суток с отметкой текущего времени. Тапы открывают нужные вкладки PWA внутри приложения.
-- Настройки виджета (логин, сервер прокси или прямой режим Luxpower, очередь, интервал) открываются при добавлении виджета или через системные настройки виджета.
+- `applicationId`: `com.flux.app`, located in `android/`.
+- The app icon opens a fullscreen WebView (`MainActivity`) pointing to `https://flux.kidev.uk` — the UI updates remotely with every PWA deploy, so reinstalling the APK is unnecessary. Sessions are kept in the app's `CookieManager`; if the network is unavailable on launch, a retry button is shown instead of a stuck loading screen.
+- The widget (4×1 / 4×2) updates natively via WorkManager independently of the open app window. It shows SOC with a mini-bar, ETA, grid status (`Немає з HH:mm` based on server `powerSource.sinceTs` / `Світло є`), last sample time, `Увімк. ~HH:mm`, and a 24-hour strip with a current-time marker. Tapping areas open the corresponding PWA tabs inside the app.
+- Widget settings (account, proxy server or direct Luxpower mode, queue, refresh interval) open when adding the widget or via Android's widget settings.
 
-## Локальная сборка и деплой (без GitHub Actions)
+## Local Build & Deployment (no GitHub Actions)
 
-GitHub Actions не используются (квота Actions исчерпана, workflow-файлы удалены). Все скрипты запускаются из корня репозитория:
+GitHub Actions are not used. All scripts run from the repository root:
 
 ```bash
-# Проверки: лимит размеров <=400 строк, unit-тесты, сборка PWA
+# Checks: <=400-line file size limit, unit tests, PWA build
 npm run verify
 
-# Сборка подписанного release APK локально (rootless JDK 17 + SDK в ~/android-dev)
-# Создаёт release keystore один раз, генерирует assetlinks.json, прогоняет тесты
+# Build a signed release APK locally (rootless JDK 17 + SDK in ~/android-dev)
+# Creates the release keystore once, generates assetlinks.json, runs tests
 ./scripts/build-apk.sh
 
-# Публикация APK и assetlinks.json на Amsterdam Prod
+# Publish APK and assetlinks.json to Amsterdam Prod
 ./scripts/publish-apk.sh
 
-# Пересборка локального Home Dev контейнера
+# Rebuild the local Home Dev container
 ./scripts/deploy-dev.sh
 
-# Деплой на Amsterdam Prod (SSH alias aether-prod по умолчанию)
+# Deploy to Amsterdam Prod (SSH alias aether-prod by default)
 ./scripts/deploy-prod.sh
 ```
 
-Переменные окружения описаны в `.env.example`. Обязательные одноразовые настройки ingress в Cloudflare Zero Trust (Public Hostnames `flux-local.kidev.uk` → `http://traefik:80` и `flux.kidev.uk` → `http://flux-app:3001`) и шаги настройки — в [`docs/deploy-runbook.md`](docs/deploy-runbook.md).
+Environment variables are documented in `.env.example`. One-time Cloudflare Zero Trust ingress setup (Public Hostnames `flux-local.kidev.uk` → `http://traefik:80` and `flux.kidev.uk` → `http://flux-app:3001`) and detailed setup steps are in [`docs/deploy-runbook.md`](docs/deploy-runbook.md).
 
-## Документация
+## Documentation
 
-- `AGENTS.md` — критические инварианты, команды и таблица маршрутизации задач для LLM.
-- `docs/ai-codebase-map.md` — компактная карта модулей backend / frontend / Android.
-- `docs/token-workflow.md` — правила чтения и вывода для LLM.
-- `docs/deploy-runbook.md` — подробный деплой, туннели и подпись APK.
+- `AGENTS.md` — critical invariants, commands, and task routing table for LLM agents.
+- `docs/ai-codebase-map.md` — compact map of backend, frontend, and Android modules.
+- `docs/token-workflow.md` — reading and output guidelines for LLMs.
+- `docs/deploy-runbook.md` — detailed deployment, tunnels, and APK signing runbook.
