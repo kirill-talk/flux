@@ -4,7 +4,7 @@ import { buildDongleSnapshot } from '../../src/api/dongle/dongleMappers.js';
 import { getTimeInfo } from '../../shared/timeInfo.js';
 import { PARAM_META, PINNED_COUNT } from '../../shared/params/paramMeta.js';
 
-test('mockup power balance, 85.5% efficiency and 6.12 kWh usable energy match register decoding', () => {
+test('mockup power balance, 85.5% efficiency, grid voltage and 6.12 kWh usable energy match register decoding', () => {
   const buf = Buffer.alloc(240);
   const setU16 = (idx, v) => buf.writeUInt16LE(v, idx * 2);
   setU16(0, 0x40); // status hex
@@ -30,7 +30,10 @@ test('mockup power balance, 85.5% efficiency and 6.12 kWh usable energy match re
   assert.equal(b.batDischargeW, 22);
   assert.equal(b.batBalanceW, -22);
   assert.equal(b.lossW, 60);
-  assert.equal(b.efficiencyPct, 85.5);
+  assert.equal(b.energyBalanceW, 414);
+  assert.equal(b.efficiencyPct, 85.5); // bypass pass-through: 354 / (354 + 60)
+  assert.equal(b.gridVoltageV, 226.7);
+  assert.equal(b.gridFreqHz, 50);
   assert.equal(b.usableKwh, 6.12);
   assert.equal(b.pillLabel, 'BYPASS MODE');
   assert.equal(snap.live.source, 'dongle');
